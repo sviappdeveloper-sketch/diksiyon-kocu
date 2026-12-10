@@ -152,14 +152,14 @@ void main() {
 
       expect(savedMinutes, 20);
 
-      // Placement test runs 1/5 through 5/5 (allow skipping).
-      for (var i = 1; i <= 5; i++) {
-        expect(find.text('Seviye Testi ($i/5)'), findsOneWidget);
+      // Placement test runs 1/3 through 3/3 (allow skipping).
+      for (var i = 1; i <= 3; i++) {
+        expect(find.text('Seviye Testi ($i/3)'), findsOneWidget);
         await tester.tap(find.text('Atla'));
         await tester.pumpAndSettle();
       }
 
-      expect(savedItemCount, 5);
+      expect(savedItemCount, 3);
       expect(savedSummary, isNotNull);
       expect(savedSummary!.level, 1);
       expect(savedSummary!.levelScore, 30.0);

@@ -49,12 +49,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       }
 
       final profileState = ref.read(currentUserProfileProvider);
+      if (profileState.isLoading && !profileState.hasValue) {
+        return null;
+      }
       final profile = profileState.value;
       final isOnOnboardingFlow = location == '/onboarding' ||
           location == '/placement' ||
           location == '/placement/result';
 
-      if (profile != null && !profile.placementDone) {
+      // A signed-in user without a profile document (first write failed or
+      // not created yet) is treated as new: send them to onboarding (#21).
+      if (profile == null || !profile.placementDone) {
         return isOnOnboardingFlow ? null : '/onboarding';
       }
 
