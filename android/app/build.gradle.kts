@@ -32,6 +32,17 @@ android {
         versionName = flutter.versionName
     }
 
+    // Shared TEST-ONLY debug key (not a release key) so every machine and CI
+    // produce APKs with the same SHA-1 registered in Firebase for Google Sign-In.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("test-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
