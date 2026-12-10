@@ -14,7 +14,8 @@ Claude mimar, Gemini (Antigravity) işçi. Kullanıcıyla Türkçe konuş; Gemin
 - Ders içeriği ve istemleri mimar yazar; Gemini sadece yükler.
 
 ## Görev sırası (issue)
-1 iskelet → 2 Firebase/giriş → 3 içerik ve Dersler sekmesi → 4 kayıt/oynatma/TTS → 5 AI değerlendirme + geri bildirim ekranı → 6 seviye testi + onboarding → 7 kişisel plan + Bugün sekmesi → 8 İlerleme sekmesi → 9 Stüdyo (teleprompter + haber metni üretici) → 10 İfade Düzeltici → 11 Firestore kuralları + App Check + günlük AI limiti
+Güncel sıra (2026-12-11 cihaz testinden sonra): #21 mikrofon+Firestore kuralları → #22 marka/logo/giriş → #23 Diksiyon Analizi (3 metin) + rapor + Bugün ana menü → #7 rapordan ders programı → #9 Stüdyo → #8 İlerleme → #10 İfade Düzeltici → #11 App Check + kural doğrulama.
+Eski plan: 1 iskelet → 2 Firebase/giriş → 3 içerik ve Dersler sekmesi → 4 kayıt/oynatma/TTS → 5 AI değerlendirme + geri bildirim ekranı → 6 seviye testi + onboarding → 7 kişisel plan + Bugün sekmesi → 8 İlerleme sekmesi → 9 Stüdyo (teleprompter + haber metni üretici) → 10 İfade Düzeltici → 11 Firestore kuralları + App Check + günlük AI limiti
 
 ## Son işlemler
 - 2026-12-10: Depo kuruldu; ARCHITECTURE, AGENTS, GEMINI, gorev iş akışı, müfredat (11 modül, 19 ders, 36 alıştırma) ve 4 istem dosyası eklendi. 11 görev issue olarak açıldı (#1–#11, etiket gemini-task).
@@ -27,7 +28,8 @@ Claude mimar, Gemini (Antigravity) işçi. Kullanıcıyla Türkçe konuş; Gemin
 - 2026-12-11: PR #19 (#5 Gemini değerlendirme + geri bildirim ekranı) birleştirildi. Model: gemini-3.8-flash (Firebase AI Logic, faturasız; doğrulandı).
 - 2026-12-11: Kullanıcının isteğiyle CI eklendi: main'e her push'ta `.github/workflows/test-apk.yml` debug APK derleyip `test-N` ön sürümü olarak yayınlar. Ortak test anahtarı `android/app/test-debug.keystore` (SHA-1 A0:28:E2:BE:…:CB:5A) depoda; Firebase'e kaydı #6'ya adım 0 olarak eklendi. Test-1 APK kullanıcıya gönderildi. APK indirme: releases/assets REST API (gh release download GraphQL'e takılıyor).
 - 2026-12-11: PR #20 (#6 onboarding + seviye testi + LevelCalculator; test anahtarı SHA'ları Firebase'e kaydedildi) birleştirildi. test-2 APK kullanıcıya gönderildi.
+- 2026-12-11: İlk cihaz testi (test-2): mikrofon çalışmadı (autoDispose provider sadece read ediliyor), Firestore production modunda kuralsız → onboarding görünmedi. Kullanıcı: uygulama kof; logo/giriş ekranı, ana menü, 3 metinle seviye analizi + kusur raporu + rapora göre ders programı istedi. Logo (assets/brand), 3 metinli placementTest, diagnosis.md, yeni plan.md, ARCHITECTURE 5b–5d eklendi; #21–#23 açıldı, #7 yeniden yazıldı.
 
 ## Bekleyen işler
-- Sıradaki: #7. Her birleştirmeden sonra yeni test-N APK'yı indirip kullanıcıya gönder. Kullanıcı telefonda Google girişi + mikrofon kaydını denemeli (henüz cihaz testi yok).
+- Sıradaki: #21. Her birleştirmeden sonra yeni test-N APK'yı indirip kullanıcıya gönder. Kullanıcı telefonda Google girişi + mikrofon kaydını denemeli (henüz cihaz testi yok).
 - firestore.rules canlıya alınmadan önce kullanıcıya sorulacak.

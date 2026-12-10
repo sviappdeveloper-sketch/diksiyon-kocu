@@ -88,8 +88,8 @@ All calls use structured JSON output (`responseMimeType: application/json` + `re
 | Method | Prompt file | Input | Output (JSON) |
 |---|---|---|---|
 | `evaluate` | `evaluate.md` | WAV bytes, exercise type, reference text (nullable), focus tags, user level | `EvaluationResult` |
-| `placement` | `evaluate.md` (per item) then local scoring | 5 recordings | level 1..5 + weakness tags |
-| `buildPlan` | `plan.md` | level, weakness tags, last 10 session summaries, curriculum lesson ids | `TrainingPlan` (7 days) |
+| `diagnose` | `diagnosis.md` | the 3 EvaluationResults of the Diksiyon Analizi + average + module catalog | `DiagnosisReport` |
+| `buildPlan` | `plan.md` | level, latest DiagnosisReport, last 10 session summaries, minutesPerDay, week number, existing weeks, catalog | `TrainingPlan` (4-week program + 7 days of the current week) |
 | `correctExpression` | `correct.md` | user text (typed) or WAV (spoken) | `CorrectionResult` |
 | `newsScript` | `news_script.md` | category, length (short/medium/long), level | `NewsScript` |
 
@@ -108,9 +108,22 @@ All calls use structured JSON output (`responseMimeType: application/json` + `re
 ```
 UI: big overall score ring, 7 mini score bars, transcript with each `issues[].word` highlighted (tap → bottom sheet with said/correct/tip and a 🔊 button that plays `correct` with TTS), strengths/next steps, buttons **Tekrar dene**, **Kaydımı dinle**, **Devam**.
 
+### DiagnosisReport schema
+```
+{
+  headline: string, summary: string,
+  defects: [ { category: string, title: string, severity: 'yuksek'|'orta'|'dusuk', examples: [string], explanation: string, drill: string } ],  // max 8
+  strengths: [string], gaps: [string], focusTags: [string], recommendedModuleIds: [string]
+}
+```
+
 ### TrainingPlan schema
 ```
-{ weekGoal: string, days: [ { day: 1..7, title: string, lessonIds: [string], exerciseIds: [string], minutes: int, note: string } ] }
+{
+  weeks: [ { week: 1..4, theme: string, goal: string, moduleIds: [string] } ],
+  weekGoal: string,
+  days: [ { day: 1..7, title: string, lessonIds: [string], exerciseIds: [string], minutes: int, note: string } ]
+}
 ```
 Only ids that exist in `curriculum.json` are allowed; the service must drop unknown ids after parsing.
 
@@ -126,6 +139,28 @@ Only ids that exist in `curriculum.json` are allowed; the service must drop unkn
 ```
 News scripts are always **fictional and clearly neutral** (no real politicians, no real tragedies); category list: Gündem (yerel), Ekonomi, Bilim-Teknoloji, Spor, Kültür-Sanat, Hava Durumu, Sağlık (genel).
 
+## 5b. Diksiyon Analizi (level & defect diagnosis) — replaces the old 5-item placement
+
+The user records **three texts in three formats** from `curriculum.json → placementTest`: `pt-anlati` (narrative: long vowels, soft g, common mispronunciations, question/exclamation intonation), `pt-haber` (news: numbers, abbreviations, place-name stress, pauses, pace 150 wpm) and `pt-tekerleme` (tongue twisters: fluency, articulation).
+
+Flow: intro screen (what will happen, quiet room, ~3 minutes) → text 1/3 → 2/3 → 3/3 (each: read → record → `evaluate`, short per-text result chip, "Sonraki metin") → `diagnose` → **Diksiyon Raporu** screen.
+
+Report screen: level badge + average score; headline + summary; 7 skill bars (average of the 3); **Kusurların** list (severity colour: yüksek red, orta amber, düşük grey; tap → examples, explanation, drill, 🔊 on examples' correct form where available); **Güçlü yönlerin**; **Eksiklerin** (gaps); **Önerilen modüller** (tap → module); button **Ders programımı oluştur** (→ buildPlan → Bugün).
+
+Storage: `users/{uid}/reports/{autoId}` = { createdAt, average, level, report (DiagnosisReport), evaluations: [3 compact summaries] }. `users/{uid}.weaknesses` = report.focusTags, `placementDone` = true, `lastReportId`. The analysis can be repeated any time (Home card + profile sheet); each run creates a new report and offers to rebuild the program.
+
+## 5c. Home ("Bugün") = main menu
+
+Header: greeting with first name, level badge, streak 🔥. Then cards in this order:
+1. **Diksiyon Analizi** — if never done: big call-to-action "Seviyeni ölç: 3 metin, 3 dakika". If done: last report date, average, top 2 defects, buttons "Raporu gör" / "Yeniden ölç".
+2. **Bugünün dersi** — from the current TrainingPlan (section 5 / issue 7); before a plan exists: "Analizden sonra programın burada".
+3. **Haftanın hedefi** + 4-week program strip (week 1–4 themes, current week highlighted).
+4. Quick actions grid: Dersler, Stüdyo, İfade Düzeltici, İlerleme.
+
+## 5d. Brand
+
+Logo: `assets/brand/logo.svg` (navy rounded square, gold microphone, voice waves). App icon: `assets/brand/app_icon_1024.png`; adaptive icon foreground `assets/brand/app_icon_foreground.png` on background #0B2545. Splash: background #0B2545 with the foreground mark. Login screen: full-height navy gradient, logo (120 px), app name "Diksiyon Koçu" (bold, white), tagline "Sesini bir spiker gibi kullanmayı öğren." (gold), three short feature lines with icons (Seviyeni ölç · Kusurlarını gör · Kişisel ders programı), white "Google ile giriş yap" button, footer "Svi App Developer".
+
 ## 6. Levels
 
 | id | name | overall avg |
@@ -136,7 +171,7 @@ News scripts are always **fictional and clearly neutral** (no real politicians, 
 | 4 | İleri | 72–83 |
 | 5 | Spiker | 84–100 |
 
-Current level = level of the rolling average `overall` of the last 20 evaluated sessions (placement counts as the first sessions). Level can go up at most one step per day; it is shown with a progress bar to the next level.
+Current level = level of the rolling average `overall` of the last 20 evaluated sessions (the 3 analysis recordings count as sessions). A new Diksiyon Analizi sets the level directly from its average. Level can go up at most one step per day; it is shown with a progress bar to the next level.
 
 ## 7. Firestore data model
 
@@ -144,11 +179,13 @@ Current level = level of the rolling average `overall` of the last 20 evaluated 
 users/{uid}
   displayName, photoUrl, createdAt, level (int), levelScore (double),
   weaknesses: [string], streak: int, lastPracticeDate: 'YYYY-MM-DD' (Europe/Istanbul),
-  placementDone: bool, minutesPerDay: int (10|15|20|30, asked in onboarding), dailyAi: { date: 'YYYY-MM-DD', count: int }
+  placementDone: bool, lastReportId: string?, minutesPerDay: int (10|15|20|30, asked in onboarding), dailyAi: { date: 'YYYY-MM-DD', count: int }
 users/{uid}/sessions/{autoId}
   createdAt, exerciseId, lessonId, type, overall, scores{...}, wpm, issueWords[string] (max 10), summary
+users/{uid}/reports/{autoId}
+  createdAt, average, level, report{DiagnosisReport}, evaluations[3]
 users/{uid}/plans/current
-  createdAt, weekGoal, days[...], completed: { 'dayN': true }
+  createdAt, programStartDate, weekNumber, weeks[4], weekGoal, days[...], completed: { 'dayN': true }
 ```
 Audio is **never uploaded or stored in Firestore**; recordings stay on the device (app documents dir, keep last 30, delete older).
 
@@ -175,4 +212,5 @@ Security rules (`firestore.rules`): a user may read/write only `users/{uid}/**` 
 - 2026-12-10: Flutter chosen (not WebView) for reliable microphone recording and native TTS.
 - 2026-12-10: Gemini via Firebase AI Logic chosen over on-device speech recognition because it can judge stress, intonation and pace directly from audio.
 - 2026-12-10: Google Sign-In + Firestore so progress survives a phone change. Audio stays on device for privacy and cost.
+- 2026-12-11: After first device test: placement replaced by a 3-text Diksiyon Analizi with a defect report; the training program is built from that report (4 weeks + daily plan); Home becomes the main menu; brand/logo added; Firestore owner-only rules deployed early because production-mode defaults blocked all reads/writes.
 - 2026-12-10: Lesson content and prompts are written by the architect in `assets/`; the implementer must not rewrite them, only load them.

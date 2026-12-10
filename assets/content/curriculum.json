@@ -1,11 +1,36 @@
 {
   "version": 1,
   "levels": [
-    { "id": 1, "name": "Başlangıç", "minScore": 0, "description": "Temel nefes, ses ve telaffuz alışkanlıklarını kuruyorsun." },
-    { "id": 2, "name": "Gelişen", "minScore": 45, "description": "Seslerin çoğu doğru; vurgu ve akıcılık üzerinde çalışma zamanı." },
-    { "id": 3, "name": "Orta", "minScore": 60, "description": "Anlaşılır ve düzgün konuşuyorsun; tonlama ve durakları güçlendiriyoruz." },
-    { "id": 4, "name": "İleri", "minScore": 72, "description": "Sunuma hazırsın; hız, kamera dili ve canlı yayın refleksleri." },
-    { "id": 5, "name": "Spiker", "minScore": 84, "description": "Haber bültenini profesyonel düzeyde sunabiliyorsun. Formunu koru." }
+    {
+      "id": 1,
+      "name": "Başlangıç",
+      "minScore": 0,
+      "description": "Temel nefes, ses ve telaffuz alışkanlıklarını kuruyorsun."
+    },
+    {
+      "id": 2,
+      "name": "Gelişen",
+      "minScore": 45,
+      "description": "Seslerin çoğu doğru; vurgu ve akıcılık üzerinde çalışma zamanı."
+    },
+    {
+      "id": 3,
+      "name": "Orta",
+      "minScore": 60,
+      "description": "Anlaşılır ve düzgün konuşuyorsun; tonlama ve durakları güçlendiriyoruz."
+    },
+    {
+      "id": 4,
+      "name": "İleri",
+      "minScore": 72,
+      "description": "Sunuma hazırsın; hız, kamera dili ve canlı yayın refleksleri."
+    },
+    {
+      "id": 5,
+      "name": "Spiker",
+      "minScore": 84,
+      "description": "Haber bültenini profesyonel düzeyde sunabiliyorsun. Formunu koru."
+    }
   ],
   "modules": [
     {
@@ -19,21 +44,64 @@
           "id": "nefes-1",
           "title": "Diyafram Nefesi",
           "theory": "İyi bir spikerin sesi göğüsten değil, karın bölgesinden aldığı nefesle desteklenir. Diyafram nefesinde omuzlar kalkmaz; nefes alırken karın ve bel çevresi genişler, verirken yavaşça içeri çekilir.\nBir elini göğsüne, diğerini karnına koy. Nefes alırken yalnızca karnındaki elin hareket etmeli. Bu nefes, uzun cümleleri kesilmeden okumanın ve sesin titrememesinin temelidir.",
-          "tips": ["Omuzların kalkıyorsa nefesi göğüsten alıyorsun.", "Nefesi burundan al, ağızdan yavaşça ver.", "Her gün 5 dakika yeterli; düzenlilik süreden önemlidir."],
+          "tips": [
+            "Omuzların kalkıyorsa nefesi göğüsten alıyorsun.",
+            "Nefesi burundan al, ağızdan yavaşça ver.",
+            "Her gün 5 dakika yeterli; düzenlilik süreden önemlidir."
+          ],
           "exercises": [
-            { "id": "nefes-1-a", "type": "breath", "instruction": "4 saniye burundan nefes al, 4 saniye tut, 6 saniyede ağızdan ver. 6 tur yap.", "durationSec": 90, "focus": [] },
-            { "id": "nefes-1-b", "type": "breath", "instruction": "Derin bir diyafram nefesi al ve 'sssss' sesiyle olabildiğince eşit ve uzun ver. Hedef: 20 saniye ve üzeri.", "durationSec": 40, "focus": [] },
-            { "id": "nefes-1-c", "type": "read", "instruction": "Tek nefeste, acele etmeden ve sesini düşürmeden oku.", "text": "Sabah saatlerinde başlayan yağmur, öğleden sonra yerini güneşli ve ılık bir havaya bıraktı.", "focus": ["durak", "netlik"] }
+            {
+              "id": "nefes-1-a",
+              "type": "breath",
+              "instruction": "4 saniye burundan nefes al, 4 saniye tut, 6 saniyede ağızdan ver. 6 tur yap.",
+              "durationSec": 90,
+              "focus": []
+            },
+            {
+              "id": "nefes-1-b",
+              "type": "breath",
+              "instruction": "Derin bir diyafram nefesi al ve 'sssss' sesiyle olabildiğince eşit ve uzun ver. Hedef: 20 saniye ve üzeri.",
+              "durationSec": 40,
+              "focus": []
+            },
+            {
+              "id": "nefes-1-c",
+              "type": "read",
+              "instruction": "Tek nefeste, acele etmeden ve sesini düşürmeden oku.",
+              "text": "Sabah saatlerinde başlayan yağmur, öğleden sonra yerini güneşli ve ılık bir havaya bıraktı.",
+              "focus": [
+                "durak",
+                "netlik"
+              ]
+            }
           ]
         },
         {
           "id": "nefes-2",
           "title": "Sesi Desteklemek ve Uzatmak",
           "theory": "Sesin gücü bağırmaktan değil, nefesin düzenli akışından gelir. Ünlüleri uzatarak yapılan çalışmalar ses tellerini yormadan sesin dolgunluğunu artırır.\nCümle sonlarında ses düşüp kaybolmamalı; son kelime de ilk kelime kadar duyulmalıdır.",
-          "tips": ["Ses çıkarırken boğazını sıkma; çene gevşek olsun.", "Cümle sonuna doğru nefesin bitmesin, gerekirse daha önce durak ver."],
+          "tips": [
+            "Ses çıkarırken boğazını sıkma; çene gevşek olsun.",
+            "Cümle sonuna doğru nefesin bitmesin, gerekirse daha önce durak ver."
+          ],
           "exercises": [
-            { "id": "nefes-2-a", "type": "breath", "instruction": "Derin nefes al ve 'aaaa' sesini eşit güçte uzat. Süreni not et; her gün biraz daha uzat.", "durationSec": 40, "focus": [] },
-            { "id": "nefes-2-b", "type": "read", "instruction": "Son kelimeleri yutmadan, sesini cümle sonuna kadar koruyarak oku.", "text": "Yetkililer, kış aylarında artan enerji ihtiyacını karşılamak için yeni önlemlerin hazırlandığını açıkladı.", "focus": ["netlik", "durak"] }
+            {
+              "id": "nefes-2-a",
+              "type": "breath",
+              "instruction": "Derin nefes al ve 'aaaa' sesini eşit güçte uzat. Süreni not et; her gün biraz daha uzat.",
+              "durationSec": 40,
+              "focus": []
+            },
+            {
+              "id": "nefes-2-b",
+              "type": "read",
+              "instruction": "Son kelimeleri yutmadan, sesini cümle sonuna kadar koruyarak oku.",
+              "text": "Yetkililer, kış aylarında artan enerji ihtiyacını karşılamak için yeni önlemlerin hazırlandığını açıkladı.",
+              "focus": [
+                "netlik",
+                "durak"
+              ]
+            }
           ]
         }
       ]
@@ -49,11 +117,35 @@
           "id": "isinma-1",
           "title": "Konuşma Organlarını Isıtmak",
           "theory": "Sporcu nasıl koşmadan önce ısınıyorsa, spiker de mikrofon başına geçmeden önce dudak, dil ve çenesini ısıtır. Isınmamış bir ağız sesleri yuvarlar, kelimeleri birbirine yapıştırır.\nBu ısınmaları her pratikten önce 2–3 dakika yap.",
-          "tips": ["Hareketleri abartılı yap; ısınmada abartı serbesttir.", "Ayna karşısında yapmak hataları görmeni sağlar."],
+          "tips": [
+            "Hareketleri abartılı yap; ısınmada abartı serbesttir.",
+            "Ayna karşısında yapmak hataları görmeni sağlar."
+          ],
           "exercises": [
-            { "id": "isinma-1-a", "type": "warmup", "instruction": "Dudaklarını kapatıp titreterek 'brrrr' sesi çıkar (at gibi). Ardından dudakları öne uzat ve geriye gülümseyerek çek: 'u–i–u–i'. Toplam 1 dakika.", "durationSec": 60, "focus": [] },
-            { "id": "isinma-1-b", "type": "warmup", "instruction": "Dilinin ucunu dişlerinin önünde, dudakların arkasında daire çizerek gezdir: 10 tur sağa, 10 tur sola. Sonra 'la-la-la, le-le-le, li-li-li' de.", "durationSec": 60, "focus": [] },
-            { "id": "isinma-1-c", "type": "repeat", "instruction": "Önce dinle, sonra her heceyi net ayırarak tekrar et.", "text": "Pa pe pi po pu. Ta te ti to tu. Ka ke ki ko ku. Ba be bi bo bu. Da de di do du.", "focus": ["netlik", "telaffuz"] }
+            {
+              "id": "isinma-1-a",
+              "type": "warmup",
+              "instruction": "Dudaklarını kapatıp titreterek 'brrrr' sesi çıkar (at gibi). Ardından dudakları öne uzat ve geriye gülümseyerek çek: 'u–i–u–i'. Toplam 1 dakika.",
+              "durationSec": 60,
+              "focus": []
+            },
+            {
+              "id": "isinma-1-b",
+              "type": "warmup",
+              "instruction": "Dilinin ucunu dişlerinin önünde, dudakların arkasında daire çizerek gezdir: 10 tur sağa, 10 tur sola. Sonra 'la-la-la, le-le-le, li-li-li' de.",
+              "durationSec": 60,
+              "focus": []
+            },
+            {
+              "id": "isinma-1-c",
+              "type": "repeat",
+              "instruction": "Önce dinle, sonra her heceyi net ayırarak tekrar et.",
+              "text": "Pa pe pi po pu. Ta te ti to tu. Ka ke ki ko ku. Ba be bi bo bu. Da de di do du.",
+              "focus": [
+                "netlik",
+                "telaffuz"
+              ]
+            }
           ]
         }
       ]
@@ -69,20 +161,61 @@
           "id": "unluler-1",
           "title": "Sekiz Ünlüyü Net Çıkarmak",
           "theory": "Türkçede a, e, ı, i, o, ö, u, ü olmak üzere sekiz ünlü vardır. Diksiyondaki en yaygın sorun ünlülerin yayvanlaşması ya da birbirine karışmasıdır; örneğin 'e' sesinin fazla açık söylenmesi.\nDüz ünlülerde (a, e, ı, i) dudaklar yuvarlanmaz; yuvarlak ünlülerde (o, ö, u, ü) dudaklar öne doğru yuvarlanır. Her ünlü kendi ağız biçimiyle çıkmalıdır.",
-          "tips": ["'Ö' ve 'ü' için dudakları gerçekten yuvarla.", "'I' sesini 'i'ye kaydırma: 'kırmızı' kelimesindeki üç ı aynı netlikte olmalı."],
+          "tips": [
+            "'Ö' ve 'ü' için dudakları gerçekten yuvarla.",
+            "'I' sesini 'i'ye kaydırma: 'kırmızı' kelimesindeki üç ı aynı netlikte olmalı."
+          ],
           "exercises": [
-            { "id": "unluler-1-a", "type": "repeat", "instruction": "Dinle ve ünlüleri abartılı ağız hareketleriyle tekrar et.", "text": "a – e – ı – i – o – ö – u – ü. Kar, ker, kır, kir, kor, kör, kur, kür.", "focus": ["telaffuz", "netlik"] },
-            { "id": "unluler-1-b", "type": "read", "instruction": "Ünlüleri yutmadan, her kelimeyi net okuyarak oku.", "text": "Kırmızı ışıkta bekleyen sürücüler, ünlü müzisyenin sokakta verdiği küçük konseri büyük bir ilgiyle izledi.", "focus": ["telaffuz", "netlik"] }
+            {
+              "id": "unluler-1-a",
+              "type": "repeat",
+              "instruction": "Dinle ve ünlüleri abartılı ağız hareketleriyle tekrar et.",
+              "text": "a – e – ı – i – o – ö – u – ü. Kar, ker, kır, kir, kor, kör, kur, kür.",
+              "focus": [
+                "telaffuz",
+                "netlik"
+              ]
+            },
+            {
+              "id": "unluler-1-b",
+              "type": "read",
+              "instruction": "Ünlüleri yutmadan, her kelimeyi net okuyarak oku.",
+              "text": "Kırmızı ışıkta bekleyen sürücüler, ünlü müzisyenin sokakta verdiği küçük konseri büyük bir ilgiyle izledi.",
+              "focus": [
+                "telaffuz",
+                "netlik"
+              ]
+            }
           ]
         },
         {
           "id": "unluler-2",
           "title": "Düzeltme İşareti ve Anlam Farkı",
           "theory": "Düzeltme işareti (^) bazı kelimelerde ünlünün uzun ve ince okunduğunu, bazılarında da anlam farkını gösterir. Spiker bu farkları sesinde duyurmalıdır.\nÖrnekler: hala (babanın kız kardeşi) – hâlâ (henüz, şimdi bile); kar (yağış) – kâr (kazanç); ama (bağlaç) – âmâ (görme engelli); adet (sayı) – âdet (gelenek); alem (bayrak) – âlem (dünya, evren).\nAyrıca 'kâğıt, dükkân, rüzgâr, hikâye' gibi kelimelerde k ve g sesleri ince okunur.",
-          "tips": ["Uzun ünlüyü uzatırken abartma; yarım hece kadar uzatmak yeterli.", "'Hâlâ' kelimesinde iki hece de uzun okunur."],
+          "tips": [
+            "Uzun ünlüyü uzatırken abartma; yarım hece kadar uzatmak yeterli.",
+            "'Hâlâ' kelimesinde iki hece de uzun okunur."
+          ],
           "exercises": [
-            { "id": "unluler-2-a", "type": "repeat", "instruction": "Dinle; çiftler arasındaki farkı sesinde duyurarak tekrar et.", "text": "Hala – hâlâ. Kar – kâr. Ama – âmâ. Adet – âdet. Alem – âlem.", "focus": ["telaffuz"] },
-            { "id": "unluler-2-b", "type": "read", "instruction": "Düzeltme işaretli kelimelere dikkat ederek oku.", "text": "Halam hâlâ aynı dükkânda çalışıyor. Bu yıl rüzgâr ve kar yüzünden kâr beklentisi düştü, ama esnaf umudunu kaybetmedi.", "focus": ["telaffuz", "vurgu"] }
+            {
+              "id": "unluler-2-a",
+              "type": "repeat",
+              "instruction": "Dinle; çiftler arasındaki farkı sesinde duyurarak tekrar et.",
+              "text": "Hala – hâlâ. Kar – kâr. Ama – âmâ. Adet – âdet. Alem – âlem.",
+              "focus": [
+                "telaffuz"
+              ]
+            },
+            {
+              "id": "unluler-2-b",
+              "type": "read",
+              "instruction": "Düzeltme işaretli kelimelere dikkat ederek oku.",
+              "text": "Halam hâlâ aynı dükkânda çalışıyor. Bu yıl rüzgâr ve kar yüzünden kâr beklentisi düştü, ama esnaf umudunu kaybetmedi.",
+              "focus": [
+                "telaffuz",
+                "vurgu"
+              ]
+            }
           ]
         }
       ]
@@ -98,30 +231,93 @@
           "id": "unsuzler-1",
           "title": "Yumuşak G ve R Sesi",
           "theory": "Yumuşak g (ğ) kendi başına bir ses çıkarmaz; çoğunlukla önündeki ünlüyü uzatır. 'Dağ' kelimesi 'da:', 'öğretmen' kelimesi 'ö:retmen', 'değil' kelimesi 'de:il' gibi okunur. 'Değil' kelimesini 'diil' diye söylemek yaygın bir hatadır.\nR sesi kelime sonunda hafif ve kısa olmalı; uzatılıp titretilen ya da tamamen yutulan r kulağı rahatsız eder: 'bir', 'var', 'gider'.",
-          "tips": ["'Ğ'yi 'g' gibi okuma, ama tamamen de silme; önceki ünlüyü hafifçe uzat.", "Kelime sonundaki r'yi yutma: 'bi' değil 'bir'."],
+          "tips": [
+            "'Ğ'yi 'g' gibi okuma, ama tamamen de silme; önceki ünlüyü hafifçe uzat.",
+            "Kelime sonundaki r'yi yutma: 'bi' değil 'bir'."
+          ],
           "exercises": [
-            { "id": "unsuzler-1-a", "type": "repeat", "instruction": "Dinle ve tekrar et.", "text": "Dağ, bağ, yağmur, öğretmen, değil, soğuk, ağaç, sağlık.", "focus": ["telaffuz"] },
-            { "id": "unsuzler-1-b", "type": "read", "instruction": "Yumuşak g'lere ve kelime sonundaki r seslerine dikkat ederek oku.", "text": "Öğretmenler, soğuk havanın çocukların sağlığını etkilemediğini, ama bu kış yağmurun her zamankinden fazla olduğunu söylediler.", "focus": ["telaffuz", "netlik"] }
+            {
+              "id": "unsuzler-1-a",
+              "type": "repeat",
+              "instruction": "Dinle ve tekrar et.",
+              "text": "Dağ, bağ, yağmur, öğretmen, değil, soğuk, ağaç, sağlık.",
+              "focus": [
+                "telaffuz"
+              ]
+            },
+            {
+              "id": "unsuzler-1-b",
+              "type": "read",
+              "instruction": "Yumuşak g'lere ve kelime sonundaki r seslerine dikkat ederek oku.",
+              "text": "Öğretmenler, soğuk havanın çocukların sağlığını etkilemediğini, ama bu kış yağmurun her zamankinden fazla olduğunu söylediler.",
+              "focus": [
+                "telaffuz",
+                "netlik"
+              ]
+            }
           ]
         },
         {
           "id": "unsuzler-2",
           "title": "Ekleri Yutmamak: -yor, -ecek, -mak",
           "theory": "Günlük konuşmada ekler sıkça kırpılır: 'geliyo', 'gidicem', 'yapıcaz'. Sunucu ise ekleri tam ve doğru söyler: 'geliyor', 'gideceğim', 'yapacağız'.\nBu, yapmacık bir konuşma değil; dinleyicinin her kelimeyi rahatça anlamasını sağlayan profesyonel bir alışkanlıktır.",
-          "tips": ["-yor ekindeki r sesini hafifçe duyur.", "'-acak/-ecek' eklerindeki ünlüleri daraltma: 'gelicek' değil 'gelecek'."],
+          "tips": [
+            "-yor ekindeki r sesini hafifçe duyur.",
+            "'-acak/-ecek' eklerindeki ünlüleri daraltma: 'gelicek' değil 'gelecek'."
+          ],
           "exercises": [
-            { "id": "unsuzler-2-a", "type": "read", "instruction": "Ekleri tam söyleyerek oku.", "text": "Yarın sabah toplantıya katılacağım. Ekip de bizimle gelecek ve projeyi birlikte değerlendireceğiz. Şu anda raporu hazırlıyoruz.", "focus": ["telaffuz", "netlik"] },
-            { "id": "unsuzler-2-b", "type": "free", "instruction": "30 saniye boyunca yarınki planlarını anlat. Ekleri tam söylemeye dikkat et.", "text": "Yarın neler yapacaksın?", "durationSec": 30, "focus": ["telaffuz", "akicilik"] }
+            {
+              "id": "unsuzler-2-a",
+              "type": "read",
+              "instruction": "Ekleri tam söyleyerek oku.",
+              "text": "Yarın sabah toplantıya katılacağım. Ekip de bizimle gelecek ve projeyi birlikte değerlendireceğiz. Şu anda raporu hazırlıyoruz.",
+              "focus": [
+                "telaffuz",
+                "netlik"
+              ]
+            },
+            {
+              "id": "unsuzler-2-b",
+              "type": "free",
+              "instruction": "30 saniye boyunca yarınki planlarını anlat. Ekleri tam söylemeye dikkat et.",
+              "text": "Yarın neler yapacaksın?",
+              "durationSec": 30,
+              "focus": [
+                "telaffuz",
+                "akicilik"
+              ]
+            }
           ]
         },
         {
           "id": "unsuzler-3",
           "title": "Sık Yanlış Söylenen Kelimeler",
           "theory": "Bazı kelimeler o kadar yaygın biçimde yanlış söylenir ki doğrusu kulağa tuhaf gelebilir. Spiker için bunlar affedilmez hatalardır.\nDoğruları: herkes (herkez değil), yalnız (yanlız değil), yanlış (yalnış değil), kibrit (kirpit değil), orijinal (orjinal değil), şoför (şöför değil), eşofman (eşortman değil), entelektüel (entellektüel değil), sürpriz (süpriz değil), makine (makina değil), egzoz (egsoz değil), meyve (meyva değil), tıraş (traş değil).",
-          "tips": ["Yazımını bildiğin kelimeyi de bir kez yüksek sesle söyleyip kendini dinle.", "'Yalnız' kelimesinin kökü 'yalın'dır; 'yanlış' ise 'yanılmak'tan gelir."],
+          "tips": [
+            "Yazımını bildiğin kelimeyi de bir kez yüksek sesle söyleyip kendini dinle.",
+            "'Yalnız' kelimesinin kökü 'yalın'dır; 'yanlış' ise 'yanılmak'tan gelir."
+          ],
           "exercises": [
-            { "id": "unsuzler-3-a", "type": "repeat", "instruction": "Dinle ve doğru biçimiyle tekrar et.", "text": "Herkes, yalnız, yanlış, kibrit, orijinal, şoför, eşofman, sürpriz, tıraş, egzoz.", "focus": ["telaffuz", "ifade"] },
-            { "id": "unsuzler-3-b", "type": "read", "instruction": "Tuzak kelimelere dikkat ederek oku.", "text": "Herkes, şoförün yalnız başına yaptığı yanlış manevranın orijinal bir çözümle düzeltildiğini görünce büyük bir sürpriz yaşadı.", "focus": ["telaffuz", "ifade"] }
+            {
+              "id": "unsuzler-3-a",
+              "type": "repeat",
+              "instruction": "Dinle ve doğru biçimiyle tekrar et.",
+              "text": "Herkes, yalnız, yanlış, kibrit, orijinal, şoför, eşofman, sürpriz, tıraş, egzoz.",
+              "focus": [
+                "telaffuz",
+                "ifade"
+              ]
+            },
+            {
+              "id": "unsuzler-3-b",
+              "type": "read",
+              "instruction": "Tuzak kelimelere dikkat ederek oku.",
+              "text": "Herkes, şoförün yalnız başına yaptığı yanlış manevranın orijinal bir çözümle düzeltildiğini görünce büyük bir sürpriz yaşadı.",
+              "focus": [
+                "telaffuz",
+                "ifade"
+              ]
+            }
           ]
         }
       ]
@@ -137,10 +333,30 @@
           "id": "vurgu-1",
           "title": "Vurgu Genelde Sondadır",
           "theory": "Türkçede kelime vurgusu çoğunlukla son hecededir: kitAP, kalEM, güzelLİK. Kelimeye ek geldiğinde vurgu da genellikle sona kayar: kitapLAR, kitaplarDAN.\nAncak önemli istisnalar vardır: Yer adlarının çoğunda vurgu ilk hecelerdedir (ANkara, Adana, ANtalya). Bazı zarflarda vurgu ilk hecededir (ŞİMdi, SONra, BELki, YArın). Soru eki 'mi' ve olumsuzluk eki '-me/-ma' vurguyu kendinden önceki heceye çeker: gelDİ mi?, GELmedi.",
-          "tips": ["Vurguyu bağırarak değil, heceyi biraz daha belirgin söyleyerek ver.", "Yer adlarını haber metninde okumadan önce bir kez kendi kendine söyle."],
+          "tips": [
+            "Vurguyu bağırarak değil, heceyi biraz daha belirgin söyleyerek ver.",
+            "Yer adlarını haber metninde okumadan önce bir kez kendi kendine söyle."
+          ],
           "exercises": [
-            { "id": "vurgu-1-a", "type": "repeat", "instruction": "Dinle; vurgulu heceye dikkat ederek tekrar et.", "text": "Kitap, kitaplar, kitaplardan. Ankara, Adana, Antalya. Şimdi, sonra, belki. Geldi mi? Gelmedi.", "focus": ["vurgu"] },
-            { "id": "vurgu-1-b", "type": "read", "instruction": "Yer adlarına ve soru-olumsuzluk eklerine dikkat ederek oku.", "text": "Ankara'dan gelen heyet Adana'ya geçmedi. Toplantı şimdi mi yapılacak, yoksa sonra mı? Belki yarın netleşir.", "focus": ["vurgu", "tonlama"] }
+            {
+              "id": "vurgu-1-a",
+              "type": "repeat",
+              "instruction": "Dinle; vurgulu heceye dikkat ederek tekrar et.",
+              "text": "Kitap, kitaplar, kitaplardan. Ankara, Adana, Antalya. Şimdi, sonra, belki. Geldi mi? Gelmedi.",
+              "focus": [
+                "vurgu"
+              ]
+            },
+            {
+              "id": "vurgu-1-b",
+              "type": "read",
+              "instruction": "Yer adlarına ve soru-olumsuzluk eklerine dikkat ederek oku.",
+              "text": "Ankara'dan gelen heyet Adana'ya geçmedi. Toplantı şimdi mi yapılacak, yoksa sonra mı? Belki yarın netleşir.",
+              "focus": [
+                "vurgu",
+                "tonlama"
+              ]
+            }
           ]
         }
       ]
@@ -156,18 +372,42 @@
           "id": "tonlama-1",
           "title": "Yüklemden Önceki Öğe",
           "theory": "Türkçe cümlede vurgu genellikle yüklemden hemen önceki öğeye düşer. 'Ali dün okula gitti' cümlesinde vurgu 'okula'dadır. Vurguyu kaydırmak için öğenin yeri değiştirilir: 'Ali okula dün gitti' dediğimizde önemli olan zamandır.\nHaber okurken her cümlede 'Bu cümlenin asıl bilgisi ne?' diye sor ve o kelimeyi hafifçe öne çıkar.",
-          "tips": ["Her kelimeyi vurgularsan hiçbir kelime vurgulanmamış olur.", "Rakamlar ve özel adlar haberde genellikle asıl bilgidir."],
+          "tips": [
+            "Her kelimeyi vurgularsan hiçbir kelime vurgulanmamış olur.",
+            "Rakamlar ve özel adlar haberde genellikle asıl bilgidir."
+          ],
           "exercises": [
-            { "id": "tonlama-1-a", "type": "read", "instruction": "Aynı bilgiyi dört farklı vurguyla oku; her cümlede yüklemden önceki öğeyi öne çıkar.", "text": "Ali dün okula gitti. Dün okula Ali gitti. Ali okula dün gitti. Ali dün okula yürüyerek gitti.", "focus": ["vurgu", "tonlama"] }
+            {
+              "id": "tonlama-1-a",
+              "type": "read",
+              "instruction": "Aynı bilgiyi dört farklı vurguyla oku; her cümlede yüklemden önceki öğeyi öne çıkar.",
+              "text": "Ali dün okula gitti. Dün okula Ali gitti. Ali okula dün gitti. Ali dün okula yürüyerek gitti.",
+              "focus": [
+                "vurgu",
+                "tonlama"
+              ]
+            }
           ]
         },
         {
           "id": "tonlama-2",
           "title": "Tekdüzelikten Kurtulmak",
           "theory": "Tek bir notada okunan metin dinleyiciyi uyutur. Bildirme cümlesi sonunda ses hafifçe alçalır, soru cümlesinde yükselir, sıralamalarda son öğeye kadar ses askıda kalır.\nSıralama örneği: 'Elma, armut, ayva ve nar' derken 'nar' kelimesine kadar sesi düşürmeyiz.",
-          "tips": ["Her cümlenin sonunu aynı notada bitirme; anlam bittiğinde ses iner.", "Kendini kaydet ve 'haber mi okuyorum, liste mi okuyorum?' diye dinle."],
+          "tips": [
+            "Her cümlenin sonunu aynı notada bitirme; anlam bittiğinde ses iner.",
+            "Kendini kaydet ve 'haber mi okuyorum, liste mi okuyorum?' diye dinle."
+          ],
           "exercises": [
-            { "id": "tonlama-2-a", "type": "read", "instruction": "Bildirme, soru ve sıralama tonlamalarını ayırarak oku.", "text": "Festival bu yıl üç gün sürecek. Konserler, atölyeler, sergiler ve söyleşiler ücretsiz olacak. Peki, hava durumu buna izin verecek mi? Uzmanlar iyimser.", "focus": ["tonlama", "durak"] }
+            {
+              "id": "tonlama-2-a",
+              "type": "read",
+              "instruction": "Bildirme, soru ve sıralama tonlamalarını ayırarak oku.",
+              "text": "Festival bu yıl üç gün sürecek. Konserler, atölyeler, sergiler ve söyleşiler ücretsiz olacak. Peki, hava durumu buna izin verecek mi? Uzmanlar iyimser.",
+              "focus": [
+                "tonlama",
+                "durak"
+              ]
+            }
           ]
         }
       ]
@@ -183,18 +423,44 @@
           "id": "durak-1",
           "title": "Anlam Durakları",
           "theory": "Durak, cümleyi anlam birimlerine ayırır. Yanlış yerde verilen durak anlamı bozar: 'Bakan / yardımcısıyla görüştü' ile 'Bakan yardımcısıyla / görüştü' farklı şeyler söyler.\nMetni okumadan önce kısa durakları tek çizgiyle (/), uzun durakları çift çizgiyle (//) işaretle. Nefesi uzun duraklarda al.",
-          "tips": ["Virgül her zaman durak değildir; durak anlamla belirlenir.", "Özne ile yüklem arasında uzun özne öbeği varsa öbeğin sonunda kısa durak ver."],
+          "tips": [
+            "Virgül her zaman durak değildir; durak anlamla belirlenir.",
+            "Özne ile yüklem arasında uzun özne öbeği varsa öbeğin sonunda kısa durak ver."
+          ],
           "exercises": [
-            { "id": "durak-1-a", "type": "read", "instruction": "Anlam birimlerine göre durak vererek oku.", "text": "Şehrin en eski kütüphanesinde yürütülen restorasyon çalışmaları / iki yıllık bir aradan sonra / bu hafta tamamlandı. // Kütüphane / pazartesi gününden itibaren / yeniden ziyaretçilere açılacak.", "focus": ["durak", "tonlama"] }
+            {
+              "id": "durak-1-a",
+              "type": "read",
+              "instruction": "Anlam birimlerine göre durak vererek oku.",
+              "text": "Şehrin en eski kütüphanesinde yürütülen restorasyon çalışmaları / iki yıllık bir aradan sonra / bu hafta tamamlandı. // Kütüphane / pazartesi gününden itibaren / yeniden ziyaretçilere açılacak.",
+              "focus": [
+                "durak",
+                "tonlama"
+              ]
+            }
           ]
         },
         {
           "id": "durak-2",
           "title": "Doğru Hız",
           "theory": "Haber sunumunda ideal tempo dakikada yaklaşık 140–160 kelimedir. Çok hızlı okumak anlaşılırlığı, çok yavaş okumak dinleyicinin ilgisini düşürür.\nTempo sabit de olmamalıdır: önemli bilgide yavaşla, bağlam cümlelerinde doğal akışına dön.",
-          "tips": ["Heyecanlanınca hızlanırız; nefesine odaklan.", "Rakam ve özel adlardan önce çok kısa bir durak, onları öne çıkarır."],
+          "tips": [
+            "Heyecanlanınca hızlanırız; nefesine odaklan.",
+            "Rakam ve özel adlardan önce çok kısa bir durak, onları öne çıkarır."
+          ],
           "exercises": [
-            { "id": "durak-2-a", "type": "read", "instruction": "Dakikada 140–160 kelime hedefiyle oku.", "text": "Kentte bu hafta düzenlenen bilim fuarına üç günde yaklaşık kırk bin kişi katıldı. Öğrencilerin hazırladığı iki yüzden fazla proje, ziyaretçilerden büyük ilgi gördü. Fuarda en çok dikkat çeken çalışma, atık plastiklerden üretilen dayanıklı bir yapı malzemesi oldu. Projeyi geliştiren lise öğrencileri, malzemenin önümüzdeki yıl küçük ölçekli yapılarda denenmesini umduklarını söyledi.", "targetWpm": 150, "focus": ["hiz", "durak", "akicilik"] }
+            {
+              "id": "durak-2-a",
+              "type": "read",
+              "instruction": "Dakikada 140–160 kelime hedefiyle oku.",
+              "text": "Kentte bu hafta düzenlenen bilim fuarına üç günde yaklaşık kırk bin kişi katıldı. Öğrencilerin hazırladığı iki yüzden fazla proje, ziyaretçilerden büyük ilgi gördü. Fuarda en çok dikkat çeken çalışma, atık plastiklerden üretilen dayanıklı bir yapı malzemesi oldu. Projeyi geliştiren lise öğrencileri, malzemenin önümüzdeki yıl küçük ölçekli yapılarda denenmesini umduklarını söyledi.",
+              "targetWpm": 150,
+              "focus": [
+                "hiz",
+                "durak",
+                "akicilik"
+              ]
+            }
           ]
         }
       ]
@@ -210,13 +476,61 @@
           "id": "akicilik-1",
           "title": "Klasik Tekerlemeler",
           "theory": "Tekerlemeler dil ve dudak kaslarını çalıştırır, sesler arasındaki geçişi hızlandırır. Önce yavaş ve kusursuz, sonra giderek hızlanarak söyle. Hız, netliği bozduğu anda yavaşla.",
-          "tips": ["Hız değil, netlik hedef.", "Her tekerlemeyi üç kez: yavaş, orta, hızlı."],
+          "tips": [
+            "Hız değil, netlik hedef.",
+            "Her tekerlemeyi üç kez: yavaş, orta, hızlı."
+          ],
           "exercises": [
-            { "id": "akicilik-1-a", "type": "read", "instruction": "Önce yavaş, sonra hızlanarak oku.", "text": "Şu köşe yaz köşesi, şu köşe kış köşesi, ortada su şişesi.", "focus": ["akicilik", "netlik"] },
-            { "id": "akicilik-1-b", "type": "read", "instruction": "Önce yavaş, sonra hızlanarak oku.", "text": "Bir berber bir berbere, bre berber gel beraber bir berber dükkânı açalım demiş.", "focus": ["akicilik", "netlik"] },
-            { "id": "akicilik-1-c", "type": "read", "instruction": "Önce yavaş, sonra hızlanarak oku.", "text": "Dal sarkar kartal kalkar, kartal kalkar dal sarkar.", "focus": ["akicilik", "netlik"] },
-            { "id": "akicilik-1-d", "type": "read", "instruction": "Önce yavaş, sonra hızlanarak oku.", "text": "Bu yoğurdu sarımsaklasak da mı saklasak, sarımsaklamasak da mı saklasak?", "focus": ["akicilik", "netlik"] },
-            { "id": "akicilik-1-e", "type": "read", "instruction": "Önce yavaş, sonra hızlanarak oku.", "text": "Şemsi Paşa pasajında sesi büzüşesiceler.", "focus": ["akicilik", "netlik"] }
+            {
+              "id": "akicilik-1-a",
+              "type": "read",
+              "instruction": "Önce yavaş, sonra hızlanarak oku.",
+              "text": "Şu köşe yaz köşesi, şu köşe kış köşesi, ortada su şişesi.",
+              "focus": [
+                "akicilik",
+                "netlik"
+              ]
+            },
+            {
+              "id": "akicilik-1-b",
+              "type": "read",
+              "instruction": "Önce yavaş, sonra hızlanarak oku.",
+              "text": "Bir berber bir berbere, bre berber gel beraber bir berber dükkânı açalım demiş.",
+              "focus": [
+                "akicilik",
+                "netlik"
+              ]
+            },
+            {
+              "id": "akicilik-1-c",
+              "type": "read",
+              "instruction": "Önce yavaş, sonra hızlanarak oku.",
+              "text": "Dal sarkar kartal kalkar, kartal kalkar dal sarkar.",
+              "focus": [
+                "akicilik",
+                "netlik"
+              ]
+            },
+            {
+              "id": "akicilik-1-d",
+              "type": "read",
+              "instruction": "Önce yavaş, sonra hızlanarak oku.",
+              "text": "Bu yoğurdu sarımsaklasak da mı saklasak, sarımsaklamasak da mı saklasak?",
+              "focus": [
+                "akicilik",
+                "netlik"
+              ]
+            },
+            {
+              "id": "akicilik-1-e",
+              "type": "read",
+              "instruction": "Önce yavaş, sonra hızlanarak oku.",
+              "text": "Şemsi Paşa pasajında sesi büzüşesiceler.",
+              "focus": [
+                "akicilik",
+                "netlik"
+              ]
+            }
           ]
         }
       ]
@@ -232,18 +546,44 @@
           "id": "ifade-1",
           "title": "Gereksiz Kelimeler ve Dolgu Sesleri",
           "theory": "'Eee', 'yani', 'şey', 'işte', 'aslında', 'açıkçası' gibi dolgu sözleri konuşmayı zayıflatır. Sunucu bunların yerine kısa bir sessizlik kullanır; sessizlik, dolgu sesinden her zaman daha profesyonel duyulur.\nAnlamı tekrarlayan ifadelerden de kaçın: 'geri iade' (iade zaten geri vermektir), 'sebebi ... -den dolayı', 'en optimum', 'karşılıklı istişare', 'hiç kimse ... değil' gibi.",
-          "tips": ["Aklına kelime gelmediğinde sus; 1 saniyelik sessizlik fark edilmez.", "Kendi kaydını dinleyip dolgu seslerini say; her hafta azalt."],
+          "tips": [
+            "Aklına kelime gelmediğinde sus; 1 saniyelik sessizlik fark edilmez.",
+            "Kendi kaydını dinleyip dolgu seslerini say; her hafta azalt."
+          ],
           "exercises": [
-            { "id": "ifade-1-a", "type": "free", "instruction": "45 saniye boyunca, hiç 'eee, yani, şey, işte' kullanmadan en sevdiğin şehri anlat.", "text": "En sevdiğin şehri tanıt.", "durationSec": 45, "focus": ["akicilik", "ifade"] }
+            {
+              "id": "ifade-1-a",
+              "type": "free",
+              "instruction": "45 saniye boyunca, hiç 'eee, yani, şey, işte' kullanmadan en sevdiğin şehri anlat.",
+              "text": "En sevdiğin şehri tanıt.",
+              "durationSec": 45,
+              "focus": [
+                "akicilik",
+                "ifade"
+              ]
+            }
           ]
         },
         {
           "id": "ifade-2",
           "title": "Sunucu Dili",
           "theory": "Haber dili açık, kısa ve tarafsızdır. Uzun ve iç içe cümleler yerine kısa cümleler kurulur. Bilgi önce, ayrıntı sonra verilir. Duygusal sıfatlar ('korkunç', 'muhteşem') yerine olgular aktarılır.\nGünlük ifadeyi sunucu diline çevirme örneği: 'Bugün yollar baya kalabalıktı, herkes bayağı geç kaldı.' → 'Bugün sabah saatlerinde trafik yoğunluğu nedeniyle birçok sürücü gecikme yaşadı.'",
-          "tips": ["'Baya' değil 'bayağı'; ama haber dilinde 'oldukça' daha uygundur.", "Bir cümlede tek bilgi."],
+          "tips": [
+            "'Baya' değil 'bayağı'; ama haber dilinde 'oldukça' daha uygundur.",
+            "Bir cümlede tek bilgi."
+          ],
           "exercises": [
-            { "id": "ifade-2-a", "type": "free", "instruction": "Bugün başına gelen bir olayı 30 saniyede haber dili ile anlat: kim, ne, nerede, ne zaman.", "text": "Bugün yaşadığın bir olayı haber gibi anlat.", "durationSec": 30, "focus": ["ifade", "tonlama"] }
+            {
+              "id": "ifade-2-a",
+              "type": "free",
+              "instruction": "Bugün başına gelen bir olayı 30 saniyede haber dili ile anlat: kim, ne, nerede, ne zaman.",
+              "text": "Bugün yaşadığın bir olayı haber gibi anlat.",
+              "durationSec": 30,
+              "focus": [
+                "ifade",
+                "tonlama"
+              ]
+            }
           ]
         }
       ]
@@ -259,19 +599,58 @@
           "id": "haber-1",
           "title": "Haberin Yapısı ve Okunuşu",
           "theory": "Bir haber metni genellikle spot (haberin özü, tek cümle), giriş (kim, ne, nerede, ne zaman) ve gövdeden (ayrıntılar, açıklamalar) oluşur. Spot en net ve en dikkat çekici biçimde okunur; giriş cümlesinde temel bilgiler öne çıkarılır.\nKameraya bakarken metni okumuyor, izleyiciye anlatıyormuş gibi davran. Yüz ifaden haberin tonuna uygun olmalı: ekonomi haberinde ciddi, kültür haberinde daha sıcak.",
-          "tips": ["Okumadan önce metni bir kez sessizce oku, zor kelimeleri işaretle.", "Haberler arasında geçiş için kısa bir nefes ve bakış değişimi yeterli."],
+          "tips": [
+            "Okumadan önce metni bir kez sessizce oku, zor kelimeleri işaretle.",
+            "Haberler arasında geçiş için kısa bir nefes ve bakış değişimi yeterli."
+          ],
           "exercises": [
-            { "id": "haber-1-a", "type": "news", "instruction": "Bir spiker gibi kameraya anlatarak oku.", "text": "Kentte yeni bisiklet yolları hizmete açılıyor.\nBüyükşehir Belediyesi, toplam uzunluğu otuz iki kilometreyi bulan yeni bisiklet yollarının önümüzdeki ay kullanıma açılacağını duyurdu.\nYollar, şehir merkezini üniversite kampüsü ve sahil bandına bağlayacak. Yetkililer, projeyle birlikte kısa mesafeli araç kullanımının azalmasını ve hava kalitesinin iyileşmesini beklediklerini belirtti.\nProjenin ikinci aşamasının gelecek yıl başlaması planlanıyor.", "targetWpm": 150, "focus": ["tonlama", "durak", "hiz", "vurgu"] },
-            { "id": "haber-1-b", "type": "news", "instruction": "Ekonomi haberine uygun ciddi bir tonla oku.", "text": "İhracatta yılın en yüksek aylık rakamı açıklandı.\nKasım ayında ihracat, geçen yılın aynı ayına göre yüzde sekiz artarak yirmi iki milyar dolara ulaştı.\nArtışta en büyük payı otomotiv, makine ve tekstil sektörleri aldı. Sektör temsilcileri, yeni pazarlara açılmanın bu yükselişte belirleyici olduğunu ifade etti.\nAralık ayı verilerinin ise ocak ayının ilk haftasında açıklanması bekleniyor.", "targetWpm": 150, "focus": ["tonlama", "vurgu", "netlik"] }
+            {
+              "id": "haber-1-a",
+              "type": "news",
+              "instruction": "Bir spiker gibi kameraya anlatarak oku.",
+              "text": "Kentte yeni bisiklet yolları hizmete açılıyor.\nBüyükşehir Belediyesi, toplam uzunluğu otuz iki kilometreyi bulan yeni bisiklet yollarının önümüzdeki ay kullanıma açılacağını duyurdu.\nYollar, şehir merkezini üniversite kampüsü ve sahil bandına bağlayacak. Yetkililer, projeyle birlikte kısa mesafeli araç kullanımının azalmasını ve hava kalitesinin iyileşmesini beklediklerini belirtti.\nProjenin ikinci aşamasının gelecek yıl başlaması planlanıyor.",
+              "targetWpm": 150,
+              "focus": [
+                "tonlama",
+                "durak",
+                "hiz",
+                "vurgu"
+              ]
+            },
+            {
+              "id": "haber-1-b",
+              "type": "news",
+              "instruction": "Ekonomi haberine uygun ciddi bir tonla oku.",
+              "text": "İhracatta yılın en yüksek aylık rakamı açıklandı.\nKasım ayında ihracat, geçen yılın aynı ayına göre yüzde sekiz artarak yirmi iki milyar dolara ulaştı.\nArtışta en büyük payı otomotiv, makine ve tekstil sektörleri aldı. Sektör temsilcileri, yeni pazarlara açılmanın bu yükselişte belirleyici olduğunu ifade etti.\nAralık ayı verilerinin ise ocak ayının ilk haftasında açıklanması bekleniyor.",
+              "targetWpm": 150,
+              "focus": [
+                "tonlama",
+                "vurgu",
+                "netlik"
+              ]
+            }
           ]
         },
         {
           "id": "haber-2",
           "title": "Rakamlar, Kısaltmalar ve Özel Adlar",
           "theory": "Rakamlar haberde tam ve anlaşılır okunur: '%8' 'yüzde sekiz', '1.250' 'bin iki yüz elli', '2,5' 'iki virgül beş' diye okunur. Tarihler: '10 Aralık 2026' 'on aralık iki bin yirmi altı'.\nKısaltmalar ya harfleriyle (TBMM: te be me me) ya da kelime gibi (NATO: nato) okunur. Kurumun yerleşik okunuşu esas alınır. Yabancı özel adlar, kendi dilindeki yaygın okunuşuna yakın söylenir.",
-          "tips": ["Büyük rakamları okumadan önce kafanda yüksek sesle böl.", "Emin olmadığın bir özel adı canlı yayından önce mutlaka araştır."],
+          "tips": [
+            "Büyük rakamları okumadan önce kafanda yüksek sesle böl.",
+            "Emin olmadığın bir özel adı canlı yayından önce mutlaka araştır."
+          ],
           "exercises": [
-            { "id": "haber-2-a", "type": "read", "instruction": "Rakamları ve kısaltmaları doğru okuyarak oku.", "text": "TBMM Genel Kurulunda kabul edilen düzenlemeyle, 1.250 okulda enerji verimliliği çalışması başlatılacak. Proje için ayrılan bütçe 2,5 milyar lira; tasarruf hedefi ise yüzde 18. Çalışmaların 30 Haziran 2027'ye kadar tamamlanması planlanıyor.", "focus": ["telaffuz", "netlik", "durak"] }
+            {
+              "id": "haber-2-a",
+              "type": "read",
+              "instruction": "Rakamları ve kısaltmaları doğru okuyarak oku.",
+              "text": "TBMM Genel Kurulunda kabul edilen düzenlemeyle, 1.250 okulda enerji verimliliği çalışması başlatılacak. Proje için ayrılan bütçe 2,5 milyar lira; tasarruf hedefi ise yüzde 18. Çalışmaların 30 Haziran 2027'ye kadar tamamlanması planlanıyor.",
+              "focus": [
+                "telaffuz",
+                "netlik",
+                "durak"
+              ]
+            }
           ]
         }
       ]
@@ -287,20 +666,81 @@
           "id": "canli-1",
           "title": "Metinsiz Konuşma",
           "theory": "Canlı yayında her zaman metin olmaz. Doğaçlamada güvenli yapı: bir cümleyle konuyu söyle, iki üç cümleyle ayrıntıyı ver, bir cümleyle bağla. Bu 'giriş – gelişme – bağlantı' yapısı panik anında da işe yarar.\nHata yaptığında özür dileyip uzatma; doğrusunu söyle ve devam et: 'Düzeltiyorum, toplantı salı günü yapılacak.'",
-          "tips": ["Cümlelerini kısa tut; uzun cümlede kaybolursun.", "Sessizlikten korkma, dolgu sesi kullanma."],
+          "tips": [
+            "Cümlelerini kısa tut; uzun cümlede kaybolursun.",
+            "Sessizlikten korkma, dolgu sesi kullanma."
+          ],
           "exercises": [
-            { "id": "canli-1-a", "type": "free", "instruction": "Stüdyodan muhabire bağlantı yaptığını düşün. 30 saniyelik bir bağlantı anonsu yap: konuyu özetle ve sözü muhabire ver.", "text": "Kentte etkili olan yoğun kar yağışı için muhabirimize bağlanıyorsun.", "durationSec": 30, "focus": ["akicilik", "tonlama", "ifade"] },
-            { "id": "canli-1-b", "type": "free", "instruction": "Teleprompter aniden durdu. 45 saniye boyunca, elindeki bilgiyle hava durumunu doğaçlama sun: yarın güneşli, sıcaklık 12 derece, akşam saatlerinde hafif rüzgâr.", "text": "Teleprompter durdu: hava durumunu doğaçlama sun.", "durationSec": 45, "focus": ["akicilik", "ifade", "tonlama"] }
+            {
+              "id": "canli-1-a",
+              "type": "free",
+              "instruction": "Stüdyodan muhabire bağlantı yaptığını düşün. 30 saniyelik bir bağlantı anonsu yap: konuyu özetle ve sözü muhabire ver.",
+              "text": "Kentte etkili olan yoğun kar yağışı için muhabirimize bağlanıyorsun.",
+              "durationSec": 30,
+              "focus": [
+                "akicilik",
+                "tonlama",
+                "ifade"
+              ]
+            },
+            {
+              "id": "canli-1-b",
+              "type": "free",
+              "instruction": "Teleprompter aniden durdu. 45 saniye boyunca, elindeki bilgiyle hava durumunu doğaçlama sun: yarın güneşli, sıcaklık 12 derece, akşam saatlerinde hafif rüzgâr.",
+              "text": "Teleprompter durdu: hava durumunu doğaçlama sun.",
+              "durationSec": 45,
+              "focus": [
+                "akicilik",
+                "ifade",
+                "tonlama"
+              ]
+            }
           ]
         }
       ]
     }
   ],
   "placementTest": [
-    { "id": "pt-1", "type": "read", "instruction": "Seviyeni ölçmek için doğal hızınla oku.", "text": "Hâlâ kararını veremediysen, öğretmeninle yarın sabah görüşmeni öneririm.", "focus": ["telaffuz", "netlik"] },
-    { "id": "pt-2", "type": "read", "instruction": "Tek nefeste ve net okumaya çalış.", "text": "Şu köşe yaz köşesi, şu köşe kış köşesi, ortada su şişesi.", "focus": ["akicilik", "netlik"] },
-    { "id": "pt-3", "type": "read", "instruction": "Soru ve bildirme cümlelerinin tonunu ayırarak oku.", "text": "Ankara'dan gelen heyet toplantıya katılmadı. Peki, görüşmeler yarın mı yapılacak? Yetkililer henüz açıklama yapmadı.", "focus": ["vurgu", "tonlama"] },
-    { "id": "pt-4", "type": "news", "instruction": "Bir haber spikeri gibi oku.", "text": "Kentte bu hafta düzenlenen bilim fuarına üç günde yaklaşık kırk bin kişi katıldı. Öğrencilerin hazırladığı iki yüzden fazla proje, ziyaretçilerden büyük ilgi gördü. Fuarın gelecek yıl uluslararası katılımla yapılması planlanıyor.", "targetWpm": 150, "focus": ["durak", "hiz", "tonlama"] },
-    { "id": "pt-5", "type": "free", "instruction": "30 saniye boyunca kendini tanıt: kimsin, ne yaparsın, neden iyi bir sunucu olmak istiyorsun?", "text": "Kendini tanıt.", "durationSec": 30, "focus": ["akicilik", "ifade", "tonlama"] }
+    {
+      "id": "pt-anlati",
+      "title": "1. Anlatı metni",
+      "format": "anlati",
+      "type": "read",
+      "instruction": "Bir hikâye anlatır gibi, doğal hızınla oku. Soru ve ünlem cümlelerinin tonunu ayır.",
+      "text": "Hâlâ o yağmurlu sabahı hatırlıyorum. Herkes otobüs durağında yalnız başına bekliyordu. Şoför yanlış yola saptığını fark edince durdu ve gülümsedi: \"Kusura bakmayın, bugün biraz dalgınım!\" Yolculardan biri sordu: \"Peki, okula zamanında yetişecek miyiz?\" Öğretmenimiz kapıda bekliyordu. Kâğıtlarımızı topladı, rüzgârda uçmasınlar diye çantasına koydu ve \"Geç kalmak değil, vazgeçmek kötüdür.\" dedi.",
+      "focus": [
+        "telaffuz",
+        "tonlama",
+        "netlik"
+      ]
+    },
+    {
+      "id": "pt-haber",
+      "title": "2. Haber metni",
+      "format": "haber",
+      "type": "news",
+      "instruction": "Bir haber spikeri gibi, kameraya anlatır gibi oku. Rakamları ve kısaltmaları doğru okumaya dikkat et.",
+      "text": "İyi akşamlar, ana haber bültenine hoş geldiniz. Antalya'da düzenlenen uluslararası turizm fuarına bu yıl 48 ülkeden 1.250 firma katıldı. Fuarın ilk iki gününde imzalanan anlaşmaların toplam değeri 2,5 milyar dolara ulaştı. Sektör temsilcileri, AB ülkelerinden gelen ziyaretçi sayısında yüzde 12 artış beklediklerini açıkladı. Fuar, 14 Aralık Pazar günü sona erecek. Hava durumuyla devam ediyoruz: Ankara ve İç Anadolu'da yarın kar yağışı bekleniyor.",
+      "targetWpm": 150,
+      "focus": [
+        "vurgu",
+        "durak",
+        "hiz",
+        "tonlama"
+      ]
+    },
+    {
+      "id": "pt-tekerleme",
+      "title": "3. Tekerleme ve akıcılık",
+      "format": "tekerleme",
+      "type": "read",
+      "instruction": "Takılmadan ve her heceyi net söyleyerek, normal konuşma hızında oku.",
+      "text": "Şu köşe yaz köşesi, şu köşe kış köşesi, ortada su şişesi. Bir berber bir berbere, bre berber gel beraber bir berber dükkânı açalım demiş. Dal sarkar kartal kalkar, kartal kalkar dal sarkar. Bu yoğurdu sarımsaklasak da mı saklasak, sarımsaklamasak da mı saklasak?",
+      "focus": [
+        "akicilik",
+        "netlik",
+        "telaffuz"
+      ]
+    }
   ]
 }

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#13315C"/>
+      <stop offset="1" stop-color="#0B2545"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F5C542"/>
+      <stop offset="1" stop-color="#E0A100"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#bg)"/>
+  <g id="mark">
+    <!-- microphone capsule -->
+    <rect x="422" y="236" width="180" height="330" rx="90" fill="url(#gold)"/>
+    <rect x="452" y="300" width="120" height="14" rx="7" fill="#0B2545" opacity=".35"/>
+    <rect x="452" y="340" width="120" height="14" rx="7" fill="#0B2545" opacity=".35"/>
+    <rect x="452" y="380" width="120" height="14" rx="7" fill="#0B2545" opacity=".35"/>
+    <!-- holder -->
+    <path d="M352 470 a160 160 0 0 0 320 0" fill="none" stroke="#F5F7FA" stroke-width="34" stroke-linecap="round"/>
+    <rect x="495" y="628" width="34" height="96" fill="#F5F7FA"/>
+    <rect x="410" y="716" width="204" height="34" rx="17" fill="#F5F7FA"/>
+    <!-- voice waves -->
+    <path d="M286 360 a250 250 0 0 0 0 220" fill="none" stroke="url(#gold)" stroke-width="28" stroke-linecap="round" opacity=".9"/>
+    <path d="M220 320 a330 330 0 0 0 0 300" fill="none" stroke="url(#gold)" stroke-width="22" stroke-linecap="round" opacity=".55"/>
+    <path d="M738 360 a250 250 0 0 1 0 220" fill="none" stroke="url(#gold)" stroke-width="28" stroke-linecap="round" opacity=".9"/>
+    <path d="M804 320 a330 330 0 0 1 0 300" fill="none" stroke="url(#gold)" stroke-width="22" stroke-linecap="round" opacity=".55"/>
+  </g>
+</svg>
