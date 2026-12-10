@@ -1,0 +1,24 @@
+# CLAUDE.md — Diksiyon Koçu (devir notu)
+
+Claude mimar, Gemini (Antigravity) işçi. Kullanıcıyla Türkçe konuş; Gemini'ye giden her şey İngilizce.
+
+## Uygulama
+- Ad: Diksiyon Koçu — paket `com.sviapp.diksiyonkocu`
+- Flutter + Riverpod + go_router, Firebase (Auth Google, Firestore, App Check, AI Logic / Gemini Developer API)
+- Firebase projesi: `diksiyon-kocu` (kullanıcı oluşturacak; başka uygulamanın projesi kullanılmaz)
+- Mimari: docs/ARCHITECTURE.md — içerik: assets/content/curriculum.json — istemler: assets/prompts/
+
+## Kararlar
+- 2026-12-10: Kullanıcı Play Store uygulaması istedi (web değil), Gemini ile değerlendirme, Google girişi + bulut.
+- Ses kayıtları buluta yüklenmez, cihazda kalır.
+- Ders içeriği ve istemleri mimar yazar; Gemini sadece yükler.
+
+## Görev sırası (issue)
+1 iskelet → 2 Firebase/giriş → 3 içerik ve Dersler sekmesi → 4 kayıt/oynatma/TTS → 5 AI değerlendirme + geri bildirim ekranı → 6 seviye testi + onboarding → 7 kişisel plan + Bugün sekmesi → 8 İlerleme sekmesi → 9 Stüdyo (teleprompter + haber metni üretici) → 10 İfade Düzeltici → 11 Firestore kuralları + App Check + günlük AI limiti
+
+## Son işlemler
+- 2026-12-10: Depo kuruldu; ARCHITECTURE, AGENTS, GEMINI, gorev iş akışı, müfredat (11 modül, 19 ders, 36 alıştırma) ve 4 istem dosyası eklendi.
+
+## Bekleyen işler
+- Kullanıcı Firebase projesini açıp google-services.json'ı verecek (görev 2 öncesi).
+- firestore.rules canlıya alınmadan önce kullanıcıya sorulacak.
