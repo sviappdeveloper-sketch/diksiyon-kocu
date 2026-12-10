@@ -1,0 +1,749 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/audio/player_service.dart';
+import '../../core/audio/recorder_service.dart';
+import '../../core/audio/tts_service.dart';
+import '../../core/data/models/curriculum.dart';
+import '../lessons/lesson_icons.dart';
+
+class PracticeScreen extends ConsumerStatefulWidget {
+  const PracticeScreen({
+    super.key,
+    required this.title,
+    required this.exercise,
+  });
+
+  final String title;
+  final Exercise exercise;
+
+  @override
+  ConsumerState<PracticeScreen> createState() => _PracticeScreenState();
+}
+
+class _PracticeScreenState extends ConsumerState<PracticeScreen> {
+  StreamSubscription<int>? _elapsedSub;
+  StreamSubscription<double>? _amplitudeSub;
+  StreamSubscription<String?>? _autoStopSub;
+  StreamSubscription<bool>? _playingSub;
+  StreamSubscription<bool>? _speakingSub;
+
+  bool _isRecording = false;
+  bool _isPlaying = false;
+  bool _isSpeaking = false;
+  bool _hasListened = false;
+  bool _permissionDenied = false;
+  bool _permissionPermanentlyDenied = false;
+
+  int _elapsedSeconds = 0;
+  double _amplitude = 0.0;
+  String? _recordedPath;
+  String? _errorMessage;
+
+  bool get _requiresListenFirst =>
+      widget.exercise.type == ExerciseType.repeat &&
+      (widget.exercise.text?.trim().isNotEmpty ?? false);
+
+  bool get _canRecord => !_requiresListenFirst || _hasListened;
+
+  int? get _freeTargetSeconds => widget.exercise.type == ExerciseType.free
+      ? (widget.exercise.durationSec ?? 30)
+      : null;
+
+  @override
+  void initState() {
+    super.initState();
+    final recorder = ref.read(recorderServiceProvider);
+    final player = ref.read(playerServiceProvider);
+    final tts = ref.read(ttsServiceProvider);
+
+    _elapsedSub = recorder.elapsedSecondsStream.listen((seconds) {
+      if (!mounted) return;
+      setState(() {
+        _elapsedSeconds = seconds;
+      });
+    });
+
+    _amplitudeSub = recorder.amplitudeStream.listen((value) {
+      if (!mounted) return;
+      setState(() {
+        _amplitude = value;
+      });
+    });
+
+    _autoStopSub = recorder.autoStoppedPathStream.listen((path) {
+      if (!mounted) return;
+      setState(() {
+        _isRecording = false;
+        _amplitude = 0.0;
+        _recordedPath = path;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Maksimum kayıt süresine (90 sn) ulaşıldı.'),
+        ),
+      );
+    });
+
+    _playingSub = player.isPlayingStream.listen((playing) {
+      if (!mounted) return;
+      setState(() {
+        _isPlaying = playing;
+      });
+    });
+
+    _speakingSub = tts.isSpeakingStream.listen((speaking) {
+      if (!mounted) return;
+      setState(() {
+        _isSpeaking = speaking;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _elapsedSub?.cancel();
+    _amplitudeSub?.cancel();
+    _autoStopSub?.cancel();
+    _playingSub?.cancel();
+    _speakingSub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _toggleListen() async {
+    final text = widget.exercise.text;
+    if (text == null || text.trim().isEmpty) return;
+
+    final tts = ref.read(ttsServiceProvider);
+    if (_isSpeaking) {
+      await tts.stop();
+      return;
+    }
+
+    if (_isPlaying) {
+      await ref.read(playerServiceProvider).stop();
+    }
+
+    setState(() {
+      _hasListened = true;
+      _errorMessage = null;
+    });
+
+    try {
+      await tts.speak(text);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage =
+            'Seslendirme başlatılamadı. Cihaz ses ayarlarını kontrol et.';
+      });
+    }
+  }
+
+  Future<void> _toggleRecording() async {
+    if (_isRecording) {
+      await _stopRecording();
+    } else {
+      await _startRecording();
+    }
+  }
+
+  Future<void> _startRecording() async {
+    if (!_canRecord) return;
+
+    final permissionService = ref.read(microphonePermissionProvider);
+    final status = await permissionService.requestPermission();
+    if (!mounted) return;
+
+    if (status != MicrophonePermissionState.granted) {
+      setState(() {
+        _permissionDenied = true;
+        _permissionPermanentlyDenied =
+            status == MicrophonePermissionState.permanentlyDenied;
+      });
+      return;
+    }
+
+    if (_isSpeaking) {
+      await ref.read(ttsServiceProvider).stop();
+    }
+    if (_isPlaying) {
+      await ref.read(playerServiceProvider).stop();
+    }
+
+    setState(() {
+      _permissionDenied = false;
+      _permissionPermanentlyDenied = false;
+      _errorMessage = null;
+      _recordedPath = null;
+      _elapsedSeconds = 0;
+      _amplitude = 0.0;
+    });
+
+    try {
+      await ref.read(recorderServiceProvider).start();
+      if (!mounted) return;
+      setState(() {
+        _isRecording = true;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isRecording = false;
+        _errorMessage = 'Ses kaydı başlatılamadı. Lütfen tekrar dene.';
+      });
+    }
+  }
+
+  Future<void> _stopRecording() async {
+    try {
+      final path = await ref.read(recorderServiceProvider).stop();
+      if (!mounted) return;
+      setState(() {
+        _isRecording = false;
+        _amplitude = 0.0;
+        _recordedPath = path;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isRecording = false;
+        _amplitude = 0.0;
+        _errorMessage = 'Kayıt durdurulurken bir hata oluştu.';
+      });
+    }
+  }
+
+  Future<void> _togglePlayback() async {
+    final path = _recordedPath;
+    if (path == null) return;
+
+    final player = ref.read(playerServiceProvider);
+    if (_isPlaying) {
+      await player.stop();
+      return;
+    }
+
+    if (_isSpeaking) {
+      await ref.read(ttsServiceProvider).stop();
+    }
+
+    try {
+      await player.play(path);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = 'Kayıt oynatılamadı. Lütfen tekrar dene.';
+      });
+    }
+  }
+
+  Future<void> _reRecord() async {
+    if (_isPlaying) {
+      await ref.read(playerServiceProvider).stop();
+    }
+    setState(() {
+      _recordedPath = null;
+      _elapsedSeconds = 0;
+      _amplitude = 0.0;
+      _errorMessage = null;
+    });
+  }
+
+  void _evaluate() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Yakında')),
+    );
+  }
+
+  Future<void> _retryPermission() async {
+    final status =
+        await ref.read(microphonePermissionProvider).requestPermission();
+    if (!mounted) return;
+    setState(() {
+      _permissionDenied = status != MicrophonePermissionState.granted;
+      _permissionPermanentlyDenied =
+          status == MicrophonePermissionState.permanentlyDenied;
+    });
+  }
+
+  String _formatTime(int seconds) {
+    final clamped = seconds < 0 ? 0 : seconds;
+    final mins = clamped ~/ 60;
+    final secs = clamped % 60;
+    return '${mins.toString().padLeft(2, '0')}:'
+        '${secs.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_permissionDenied) {
+      return Scaffold(
+        appBar: AppBar(title: Text(widget.title)),
+        body: _MicrophonePermissionView(
+          permanentlyDenied: _permissionPermanentlyDenied,
+          onOpenSettings: () =>
+              ref.read(microphonePermissionProvider).openSettings(),
+          onRetry: _retryPermission,
+        ),
+      );
+    }
+
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final exercise = widget.exercise;
+    final freeTarget = _freeTargetSeconds;
+    final freeRemaining = freeTarget == null
+        ? null
+        : (freeTarget - _elapsedSeconds).clamp(0, freeTarget);
+
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.title)),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                Chip(
+                  avatar: Icon(exerciseTypeIcon(exercise.type), size: 18),
+                  label: Text(exercise.type.labelTr),
+                ),
+                if (exercise.durationSec != null)
+                  Chip(label: Text('${exercise.durationSec} sn')),
+                if (exercise.targetWpm != null)
+                  Chip(label: Text('Hedef: ${exercise.targetWpm} kelime/dk')),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Yönerge',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: colorScheme.primary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              exercise.instruction,
+              style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
+            ),
+            const SizedBox(height: 16),
+            if (exercise.type == ExerciseType.read ||
+                exercise.type == ExerciseType.news)
+              _ReadableTextCard(text: exercise.text ?? ''),
+            if (exercise.type == ExerciseType.free)
+              _FreeTopicCard(
+                topic: exercise.text ?? '',
+                remainingSeconds: freeRemaining ?? 30,
+                formattedRemaining: _formatTime(freeRemaining ?? 30),
+                isRecording: _isRecording,
+              ),
+            if (exercise.type == ExerciseType.repeat) ...[
+              _ReadableTextCard(text: exercise.text ?? ''),
+              const SizedBox(height: 12),
+              FilledButton.tonalIcon(
+                onPressed: _isRecording ? null : _toggleListen,
+                icon: Icon(_isSpeaking ? Icons.stop : Icons.volume_up),
+                label: Text(_isSpeaking ? 'Durdur' : 'Dinle'),
+              ),
+              if (!_hasListened) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Kayda başlamadan önce metni dinle.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ],
+            if (_errorMessage != null) ...[
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: colorScheme.errorContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  _errorMessage!,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.onErrorContainer,
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 28),
+            if (_recordedPath == null)
+              _RecordingControls(
+                isRecording: _isRecording,
+                canRecord: _canRecord,
+                amplitude: _amplitude,
+                elapsedText: _formatTime(_elapsedSeconds),
+                maxText: _formatTime(RecorderService.maxDurationSeconds),
+                onPressed: _toggleRecording,
+              )
+            else
+              _PostRecordingControls(
+                durationText: _formatTime(_elapsedSeconds),
+                isPlaying: _isPlaying,
+                onTogglePlayback: _togglePlayback,
+                onReRecord: _reRecord,
+                onEvaluate: _evaluate,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReadableTextCard extends StatelessWidget {
+  const _ReadableTextCard({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final paragraphs = text
+        .split('\n')
+        .map((p) => p.trim())
+        .where((p) => p.isNotEmpty)
+        .toList(growable: false);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < paragraphs.length; i++) ...[
+              if (i > 0) const SizedBox(height: 14),
+              Text(
+                paragraphs[i],
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontSize: 20,
+                  height: 1.65,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FreeTopicCard extends StatelessWidget {
+  const _FreeTopicCard({
+    required this.topic,
+    required this.remainingSeconds,
+    required this.formattedRemaining,
+    required this.isRecording,
+  });
+
+  final String topic;
+  final int remainingSeconds;
+  final String formattedRemaining;
+  final bool isRecording;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Konu',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: colorScheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              topic,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: remainingSeconds == 0
+                    ? colorScheme.secondaryContainer
+                    : colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.timer_outlined,
+                    size: 20,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    remainingSeconds == 0 && isRecording
+                        ? 'Hedef süre doldu (00:00)'
+                        : 'Kalan süre: $formattedRemaining',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RecordingControls extends StatelessWidget {
+  const _RecordingControls({
+    required this.isRecording,
+    required this.canRecord,
+    required this.amplitude,
+    required this.elapsedText,
+    required this.maxText,
+    required this.onPressed,
+  });
+
+  final bool isRecording;
+  final bool canRecord;
+  final double amplitude;
+  final String elapsedText;
+  final String maxText;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final clampedAmp = amplitude.clamp(0.0, 1.0);
+    final ringSize = isRecording ? 104.0 + (clampedAmp * 44.0) : 96.0;
+
+    return Column(
+      children: [
+        Text(
+          '$elapsedText / $maxText',
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.bold,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: 156,
+          height: 156,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 100),
+                width: ringSize,
+                height: ringSize,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isRecording
+                      ? colorScheme.error.withValues(
+                          alpha: 0.18 + (clampedAmp * 0.22),
+                        )
+                      : colorScheme.primaryContainer.withValues(alpha: 0.45),
+                ),
+              ),
+              SizedBox(
+                width: 88,
+                height: 88,
+                child: ElevatedButton(
+                  onPressed: canRecord ? onPressed : null,
+                  style: ElevatedButton.styleFrom(
+                    shape: const CircleBorder(),
+                    padding: EdgeInsets.zero,
+                    backgroundColor:
+                        isRecording ? colorScheme.error : colorScheme.primary,
+                    foregroundColor: isRecording
+                        ? colorScheme.onError
+                        : colorScheme.onPrimary,
+                  ),
+                  child: Icon(
+                    isRecording ? Icons.stop : Icons.mic,
+                    size: 38,
+                    semanticLabel:
+                        isRecording ? 'Kaydı durdur' : 'Kayda başla',
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          isRecording
+              ? 'Kaydediliyor... Durdurmak için dokun'
+              : canRecord
+                  ? 'Kayda başlamak için mikrofona dokun'
+                  : 'Önce metni dinle',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PostRecordingControls extends StatelessWidget {
+  const _PostRecordingControls({
+    required this.durationText,
+    required this.isPlaying,
+    required this.onTogglePlayback,
+    required this.onReRecord,
+    required this.onEvaluate,
+  });
+
+  final String durationText;
+  final bool isPlaying;
+  final VoidCallback onTogglePlayback;
+  final VoidCallback onReRecord;
+  final VoidCallback onEvaluate;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.check_circle_outline, color: colorScheme.primary),
+                const SizedBox(width: 8),
+                Text(
+                  'Kayıt hazır ($durationText)',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: onTogglePlayback,
+              icon: Icon(isPlaying ? Icons.stop : Icons.play_arrow),
+              label: Text(isPlaying ? 'Durdur' : 'Kaydımı dinle'),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: onReRecord,
+              icon: const Icon(Icons.replay),
+              label: const Text('Tekrar kaydet'),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: onEvaluate,
+              icon: const Icon(Icons.auto_awesome),
+              label: const Text('Değerlendir'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MicrophonePermissionView extends StatelessWidget {
+  const _MicrophonePermissionView({
+    required this.permanentlyDenied,
+    required this.onOpenSettings,
+    required this.onRetry,
+  });
+
+  final bool permanentlyDenied;
+  final VoidCallback onOpenSettings;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: CircleAvatar(
+                  radius: 36,
+                  backgroundColor: colorScheme.errorContainer,
+                  child: Icon(
+                    Icons.mic_off,
+                    size: 36,
+                    color: colorScheme.onErrorContainer,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Mikrofon izni gerekli',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                permanentlyDenied
+                    ? 'Sesini kaydedip diksiyonunu değerlendirebilmek için uygulama ayarlarından mikrofon iznini açmalısın. Kayıtların yalnızca cihazında saklanır.'
+                    : 'Sesini kaydedip diksiyonunu değerlendirebilmek için mikrofon iznine ihtiyacımız var. Kayıtların yalnızca cihazında saklanır.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: onOpenSettings,
+                icon: const Icon(Icons.settings),
+                label: const Text('Ayarları aç'),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton(
+                onPressed: onRetry,
+                child: const Text('Tekrar dene'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
