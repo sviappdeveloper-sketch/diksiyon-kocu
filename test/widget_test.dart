@@ -125,7 +125,9 @@ void main() {
           overrides: [
             authServiceProvider.overrideWithValue(fakeAuth),
             currentUserProfileProvider.overrideWith(
-              (ref) => Stream.value(UserProfile.initial(uid: 'uid-1')),
+              (ref) => Stream.value(
+                UserProfile.initial(uid: 'uid-1', placementDone: true),
+              ),
             ),
           ],
           child: const DiksiyonKocuApp(),

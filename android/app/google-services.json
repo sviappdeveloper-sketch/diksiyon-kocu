@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "130992761200-81l5je0u3rtbgpqtg5c4fvbbv121so61.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.sviapp.diksiyonkocu",
+            "certificate_hash": "a028e2be3d853f820ec3e05f74f91d7ba57bcb5a"
+          }
+        },
+        {
           "client_id": "130992761200-je920s4hvfc71f4rht2g50n4pm7iuqdp.apps.googleusercontent.com",
           "client_type": 3
         }

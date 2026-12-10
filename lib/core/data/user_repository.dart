@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/auth/auth_service.dart';
+import 'level_calculator.dart';
+import 'models/curriculum.dart';
 import 'models/evaluation_result.dart';
 import 'models/user_profile.dart';
 
@@ -191,7 +193,8 @@ class UserRepository {
   }
 
   /// Saves an evaluated session under `users/{uid}/sessions/{autoId}` and
-  /// updates `streak` and `lastPracticeDate` on `users/{uid}`.
+  /// updates `streak`, `lastPracticeDate`, `level`, and `levelScore` on
+  /// `users/{uid}` using [LevelCalculator].
   Future<void> saveSession({
     required String uid,
     required String exerciseId,
@@ -210,6 +213,84 @@ class UserRepository {
       result: result,
     );
 
+    final priorSnap = await _sessionsCol(uid)
+        .orderBy('createdAt', descending: true)
+        .limit(LevelCalculator.rollingWindowSize - 1)
+        .get();
+    final recentScores = <int>[
+      result.overall,
+      for (final doc in priorSnap.docs)
+        ((doc.data()['overall'] as num?)?.round() ?? 0),
+    ];
+
+    await _firestore.runTransaction((transaction) async {
+      final snapshot = await transaction.get(userRef);
+      final data = snapshot.data();
+      final currentStreak = (data?['streak'] as num?)?.toInt() ?? 0;
+      final lastPracticeDate = (data?['lastPracticeDate'] as String?) ?? '';
+      final currentLevel = (data?['level'] as num?)?.toInt() ?? 1;
+      final lastLevelUpDate = data?['lastLevelUpDate'] as String?;
+
+      final nextStreak = computeNextStreak(
+        currentStreak: currentStreak,
+        lastPracticeDate: lastPracticeDate,
+        today: today,
+      );
+      final levelUpdate = LevelCalculator.updateAfterSession(
+        currentLevel: currentLevel,
+        lastLevelUpDate: lastLevelUpDate,
+        recentOverallScores: recentScores,
+        today: today,
+      );
+
+      transaction.set(sessionRef, sessionPayload);
+
+      final userUpdate = <String, dynamic>{
+        'streak': nextStreak,
+        'lastPracticeDate': today,
+        'level': levelUpdate.level,
+        'levelScore': levelUpdate.levelScore,
+        if (levelUpdate.lastLevelUpDate != null)
+          'lastLevelUpDate': levelUpdate.lastLevelUpDate,
+      };
+
+      if (snapshot.exists) {
+        transaction.update(userRef, userUpdate);
+      } else {
+        final initial = buildInitialUserData(uid: uid);
+        initial.addAll(userUpdate);
+        transaction.set(userRef, initial);
+      }
+    });
+  }
+
+  /// Updates the user's daily practice target (`10 | 15 | 20 | 30`).
+  Future<void> saveMinutesPerDay(String uid, int minutesPerDay) async {
+    final userRef = _userDoc(uid);
+    await _firestore.runTransaction((transaction) async {
+      final snapshot = await transaction.get(userRef);
+      if (snapshot.exists) {
+        transaction.update(userRef, {'minutesPerDay': minutesPerDay});
+      } else {
+        final initial = buildInitialUserData(uid: uid);
+        initial['minutesPerDay'] = minutesPerDay;
+        transaction.set(userRef, initial);
+      }
+    });
+  }
+
+  /// Saves all placement test items as sessions and updates `level`,
+  /// `levelScore`, `weaknesses`, `placementDone`, `streak`, and
+  /// `lastPracticeDate` on `users/{uid}`.
+  Future<void> completePlacement({
+    required String uid,
+    required List<({Exercise exercise, EvaluationResult? result})> items,
+    required PlacementSummary summary,
+    DateTime? now,
+  }) async {
+    final today = istanbulDateString(now);
+    final userRef = _userDoc(uid);
+
     await _firestore.runTransaction((transaction) async {
       final snapshot = await transaction.get(userRef);
       final data = snapshot.data();
@@ -221,17 +302,36 @@ class UserRepository {
         today: today,
       );
 
-      transaction.set(sessionRef, sessionPayload);
+      for (final item in items) {
+        final effectiveResult =
+            item.result ?? LevelCalculator.skippedPlacementResult();
+        final sessionRef = _sessionsCol(uid).doc();
+        transaction.set(
+          sessionRef,
+          buildSessionData(
+            exerciseId: item.exercise.id,
+            lessonId: 'placement',
+            type: item.exercise.type.name,
+            result: effectiveResult,
+          ),
+        );
+      }
+
+      final placementUpdate = <String, dynamic>{
+        'level': summary.level,
+        'levelScore': summary.levelScore,
+        'weaknesses': summary.weaknesses,
+        'placementDone': true,
+        'streak': nextStreak,
+        'lastPracticeDate': today,
+        'lastLevelUpDate': today,
+      };
 
       if (snapshot.exists) {
-        transaction.update(userRef, {
-          'streak': nextStreak,
-          'lastPracticeDate': today,
-        });
+        transaction.update(userRef, placementUpdate);
       } else {
         final initial = buildInitialUserData(uid: uid);
-        initial['streak'] = nextStreak;
-        initial['lastPracticeDate'] = today;
+        initial.addAll(placementUpdate);
         transaction.set(userRef, initial);
       }
     });
