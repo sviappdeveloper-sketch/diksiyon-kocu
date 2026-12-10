@@ -12,7 +12,20 @@
           "package_name": "com.sviapp.diksiyonkocu"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "130992761200-2hlt4h71o79djcq0ki23osnr65qf3k5s.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.sviapp.diksiyonkocu",
+            "certificate_hash": "c34b3e63a453b426bdd66bb966796e32ecaf657b"
+          }
+        },
+        {
+          "client_id": "130992761200-je920s4hvfc71f4rht2g50n4pm7iuqdp.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyAS2hAo7peI72jpAclPFxOSxrdiUs3T-2Q"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "130992761200-je920s4hvfc71f4rht2g50n4pm7iuqdp.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
