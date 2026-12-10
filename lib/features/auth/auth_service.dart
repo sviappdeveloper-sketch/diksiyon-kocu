@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:developer' as developer;
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -42,16 +45,83 @@ abstract class AuthService {
   Future<void> signOut();
 }
 
+typedef EnsureUserDocumentFn = Future<void> Function({
+  required String uid,
+  String? displayName,
+  String? photoUrl,
+});
+
+typedef ErrorLoggerFn = void Function(
+  String message,
+  Object error,
+  StackTrace stackTrace,
+);
+
+/// Ensures `users/{uid}` exists at most once per uid per session without
+/// blocking UI or surfacing errors to the caller.
+class UserDocumentEnsurer {
+  UserDocumentEnsurer(
+    this._ensureUserDocument, {
+    ErrorLoggerFn? onError,
+  }) : _onError = onError ?? _defaultLog;
+
+  final EnsureUserDocumentFn _ensureUserDocument;
+  final ErrorLoggerFn _onError;
+  final Set<String> _ensuredUids = <String>{};
+
+  void markEnsured(String uid) {
+    _ensuredUids.add(uid);
+  }
+
+  void ensureOnce(AuthUser user) {
+    if (!_ensuredUids.add(user.uid)) return;
+    unawaited(_run(user));
+  }
+
+  Future<void> _run(AuthUser user) async {
+    try {
+      await _ensureUserDocument(
+        uid: user.uid,
+        displayName: user.displayName,
+        photoUrl: user.photoUrl,
+      );
+    } catch (error, stackTrace) {
+      _onError(
+        'Failed to ensure user document for uid=${user.uid}',
+        error,
+        stackTrace,
+      );
+    }
+  }
+
+  static void _defaultLog(
+    String message,
+    Object error,
+    StackTrace stackTrace,
+  ) {
+    developer.log(
+      message,
+      name: 'UserDocumentEnsurer',
+      error: error,
+      stackTrace: stackTrace,
+    );
+  }
+}
+
 class FirebaseAuthService implements AuthService {
   FirebaseAuthService(
     this._firebaseAuth,
     this._userRepository, {
     GoogleSignIn? googleSignIn,
-  }) : _googleSignIn = googleSignIn ?? GoogleSignIn.instance;
+    UserDocumentEnsurer? userDocumentEnsurer,
+  })  : _googleSignIn = googleSignIn ?? GoogleSignIn.instance,
+        _userDocumentEnsurer = userDocumentEnsurer ??
+            UserDocumentEnsurer(_userRepository.ensureUserDocument);
 
   final FirebaseAuth _firebaseAuth;
   final UserRepository _userRepository;
   final GoogleSignIn _googleSignIn;
+  final UserDocumentEnsurer _userDocumentEnsurer;
 
   static Future<void>? _googleInitFuture;
 
@@ -61,9 +131,12 @@ class FirebaseAuthService implements AuthService {
 
   @override
   Stream<AuthUser?> authStateChanges() {
-    return _firebaseAuth.authStateChanges().map(
-          (user) => user == null ? null : AuthUser.fromFirebaseUser(user),
-        );
+    return _firebaseAuth.authStateChanges().map((user) {
+      if (user == null) return null;
+      final authUser = AuthUser.fromFirebaseUser(user);
+      _userDocumentEnsurer.ensureOnce(authUser);
+      return authUser;
+    });
   }
 
   @override
@@ -78,11 +151,9 @@ class FirebaseAuthService implements AuthService {
         );
       }
 
-      final authorization = await account.authorizationClient
-          .authorizationForScopes(const ['email']);
       final credential = GoogleAuthProvider.credential(
         idToken: idToken,
-        accessToken: authorization?.accessToken,
+        accessToken: null,
       );
 
       final userCredential =
@@ -99,6 +170,7 @@ class FirebaseAuthService implements AuthService {
         displayName: user.displayName,
         photoUrl: user.photoURL,
       );
+      _userDocumentEnsurer.markEnsured(user.uid);
 
       return AuthUser.fromFirebaseUser(user);
     } on GoogleSignInException catch (e) {
