@@ -29,11 +29,11 @@ void main() {
       curriculum = await repository.load();
     });
 
-    test('parses version, 5 levels, 11 modules, and 5 placement items', () {
+    test('parses version, 5 levels, 11 modules, and 3 placement items', () {
       expect(curriculum.version, 1);
       expect(curriculum.levels, hasLength(5));
       expect(curriculum.modules, hasLength(11));
-      expect(curriculum.placementTest, hasLength(5));
+      expect(curriculum.placementTest, hasLength(3));
 
       expect(curriculum.levels.first.name, 'Başlangıç');
       expect(curriculum.levels.last.name, 'Spiker');
@@ -86,7 +86,7 @@ void main() {
       expect(exercise!.type, ExerciseType.breath);
       expect(exercise.durationSec, 90);
 
-      final placement = await repository.exerciseById('pt-1');
+      final placement = await repository.exerciseById('pt-anlati');
       expect(placement, isNotNull);
       expect(placement!.type, ExerciseType.read);
 
@@ -96,7 +96,7 @@ void main() {
 
       final parentLesson = await repository.lessonOfExercise('nefes-1-c');
       expect(parentLesson?.id, 'nefes-1');
-      expect(await repository.lessonOfExercise('pt-1'), isNull);
+      expect(await repository.lessonOfExercise('pt-anlati'), isNull);
 
       final catalog = await repository.catalogForPrompt();
       for (final module in curriculum.modules) {
