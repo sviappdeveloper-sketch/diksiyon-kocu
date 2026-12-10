@@ -64,7 +64,9 @@ void main() {
           overrides: [
             authServiceProvider.overrideWithValue(const _SignedInFakeAuth()),
             currentUserProfileProvider.overrideWith(
-              (ref) => Stream.value(UserProfile.initial(uid: 'u1')),
+              (ref) => Stream.value(
+                UserProfile.initial(uid: 'u1', placementDone: true),
+              ),
             ),
             curriculumRepositoryProvider.overrideWithValue(repo),
           ],
@@ -161,7 +163,9 @@ void main() {
         overrides: [
           authServiceProvider.overrideWithValue(const _SignedInFakeAuth()),
           currentUserProfileProvider.overrideWith(
-            (ref) => Stream.value(UserProfile.initial(uid: 'u1')),
+            (ref) => Stream.value(
+              UserProfile.initial(uid: 'u1', placementDone: true),
+            ),
           ),
           curriculumRepositoryProvider.overrideWithValue(repo),
           recorderServiceProvider.overrideWithValue(recorder),

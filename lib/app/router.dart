@@ -2,12 +2,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/data/level_calculator.dart';
+import '../core/data/models/user_profile.dart';
+import '../core/data/user_repository.dart';
 import '../features/auth/auth_service.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/profile_avatar_button.dart';
 import '../features/lessons/lesson_screen.dart';
 import '../features/lessons/lessons_screen.dart';
 import '../features/lessons/module_lessons_screen.dart';
+import '../features/onboarding/onboarding_screen.dart';
+import '../features/onboarding/placement_result_screen.dart';
+import '../features/onboarding/placement_test_screen.dart';
 import '../features/practice/exercise_screen.dart';
 import '../features/practice/feedback_screen.dart';
 
@@ -18,6 +24,9 @@ class _RouterRefreshNotifier extends ChangeNotifier {
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refreshNotifier = _RouterRefreshNotifier();
   ref.listen<AsyncValue<AuthUser?>>(authStateProvider, (_, _) {
+    refreshNotifier.refresh();
+  });
+  ref.listen<AsyncValue<UserProfile?>>(currentUserProfileProvider, (_, _) {
     refreshNotifier.refresh();
   });
   ref.onDispose(refreshNotifier.dispose);
@@ -32,12 +41,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       }
 
       final isSignedIn = authState.value != null;
-      final isOnLogin = state.matchedLocation == '/giris';
+      final location = state.matchedLocation;
+      final isOnLogin = location == '/giris';
 
-      if (!isSignedIn && !isOnLogin) {
-        return '/giris';
+      if (!isSignedIn) {
+        return isOnLogin ? null : '/giris';
       }
-      if (isSignedIn && isOnLogin) {
+
+      final profileState = ref.read(currentUserProfileProvider);
+      final profile = profileState.value;
+      final isOnOnboardingFlow = location == '/onboarding' ||
+          location == '/placement' ||
+          location == '/placement/result';
+
+      if (profile != null && !profile.placementDone) {
+        return isOnOnboardingFlow ? null : '/onboarding';
+      }
+
+      if (isOnLogin || location == '/onboarding') {
         return '/bugun';
       }
       return null;
@@ -46,6 +67,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/giris',
         builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: '/onboarding',
+        builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/placement',
+        builder: (context, state) => const PlacementTestScreen(),
+        routes: [
+          GoRoute(
+            path: 'result',
+            builder: (context, state) {
+              final summary = state.extra! as PlacementSummary;
+              return PlacementResultScreen(summary: summary);
+            },
+          ),
+        ],
       ),
       GoRoute(
         path: '/exercise/:id',

@@ -35,6 +35,7 @@ class UserProfile {
     required this.weaknesses,
     required this.streak,
     required this.lastPracticeDate,
+    this.lastLevelUpDate,
     required this.placementDone,
     required this.minutesPerDay,
     required this.dailyAi,
@@ -45,6 +46,7 @@ class UserProfile {
     String? displayName,
     String? photoUrl,
     DateTime? createdAt,
+    bool placementDone = false,
   }) {
     return UserProfile(
       uid: uid,
@@ -56,7 +58,8 @@ class UserProfile {
       weaknesses: const [],
       streak: 0,
       lastPracticeDate: '',
-      placementDone: false,
+      lastLevelUpDate: null,
+      placementDone: placementDone,
       minutesPerDay: 15,
       dailyAi: const DailyAiUsage.empty(),
     );
@@ -71,6 +74,7 @@ class UserProfile {
   final List<String> weaknesses;
   final int streak;
   final String lastPracticeDate;
+  final String? lastLevelUpDate;
   final bool placementDone;
   final int minutesPerDay;
   final DailyAiUsage dailyAi;
@@ -106,6 +110,7 @@ class UserProfile {
       weaknesses: weaknesses,
       streak: (json['streak'] as num?)?.toInt() ?? 0,
       lastPracticeDate: (json['lastPracticeDate'] as String?) ?? '',
+      lastLevelUpDate: json['lastLevelUpDate'] as String?,
       placementDone: (json['placementDone'] as bool?) ?? false,
       minutesPerDay: (json['minutesPerDay'] as num?)?.toInt() ?? 15,
       dailyAi: dailyAi,
@@ -122,6 +127,7 @@ class UserProfile {
       'weaknesses': weaknesses,
       'streak': streak,
       'lastPracticeDate': lastPracticeDate,
+      if (lastLevelUpDate != null) 'lastLevelUpDate': lastLevelUpDate,
       'placementDone': placementDone,
       'minutesPerDay': minutesPerDay,
       'dailyAi': dailyAi.toJson(),
