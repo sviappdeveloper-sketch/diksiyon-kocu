@@ -21,7 +21,8 @@ Claude mimar, Gemini (Antigravity) işçi. Kullanıcıyla Türkçe konuş; Gemin
 
 - 2026-12-11: #1 iskelet PR #12 incelendi, birleştirildi. Not: yeni Flutter şablonu `material_ui` paketini kullanıyor (flutter/material.dart yerine).
 - 2026-12-11: #2 PR #13 birleştirildi. google-services.json'da oauth_client boştu (Google girişi açılmadan üretilmiş) → düzeltme görevi #14 açıldı.
+- 2026-12-11: PR #15 (google-services.json OAuth istemcileri) ve PR #16 (#3 Dersler sekmesi) birleştirildi. #14'te adım 5–7 kaldı (başlangıçta kullanıcı belgesi, authorizationForScopes kaldırma).
 
 ## Bekleyen işler
-- Kullanıcı konsolda 3 adımı (Google girişi, Firestore eur3, AI Logic) yaptı mı? Sonra #14, ardından #3.
+- Sıradaki: #14 kalan adımlar, sonra #4.
 - firestore.rules canlıya alınmadan önce kullanıcıya sorulacak.
