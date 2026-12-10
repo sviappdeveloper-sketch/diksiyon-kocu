@@ -1,0 +1,61 @@
+name: Check
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Run checks
+        id: run
+        run: |
+          set +e
+          flutter --version | head -1 > ver.txt
+          flutter pub get > pub.txt 2>&1; PUB=$?
+          flutter analyze --no-fatal-infos > analyze.txt 2>&1; AN=$?
+          flutter test --reporter expanded > test.txt 2>&1; TE=$?
+          flutter build apk --debug > build.txt 2>&1; BU=$?
+          {
+            echo "### CI check"
+            echo "\`$(cat ver.txt)\`"
+            echo ""
+            echo "| step | result |"
+            echo "|---|---|"
+            echo "| pub get | $([ $PUB = 0 ] && echo ✅ || echo ❌) |"
+            echo "| analyze | $([ $AN = 0 ] && echo ✅ || echo ❌) |"
+            echo "| test | $([ $TE = 0 ] && echo ✅ || echo ❌) |"
+            echo "| build apk | $([ $BU = 0 ] && echo ✅ || echo ❌) |"
+            [ $PUB != 0 ] && { echo; echo "<details><summary>pub get</summary>"; echo; echo '```'; tail -60 pub.txt; echo '```'; echo "</details>"; }
+            [ $AN != 0 ] && { echo; echo "<details open><summary>analyze</summary>"; echo; echo '```'; grep -E "error|warning" analyze.txt | head -80; tail -3 analyze.txt; echo '```'; echo "</details>"; }
+            [ $TE != 0 ] && { echo; echo "<details open><summary>test</summary>"; echo; echo '```'; grep -E "\[E\]|Expected|Actual|Error|Exception|failed|FAILED|══" test.txt | head -80; tail -5 test.txt; echo '```'; echo "</details>"; }
+            [ $BU != 0 ] && { echo; echo "<details open><summary>build</summary>"; echo; echo '```'; grep -E "error|Error|FAILURE|What went wrong" -A3 build.txt | head -80; echo '```'; echo "</details>"; }
+          } > report.md
+          echo "ok=$([ $PUB$AN$TE$BU = 0000 ] && echo true || echo false)" >> $GITHUB_OUTPUT
+      - name: Comment
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment ${{ github.event.pull_request.number }} --repo ${{ github.repository }} --body-file report.md
+      - name: Fail if checks failed
+        if: steps.run.outputs.ok != 'true'
+        run: exit 1
