@@ -22,7 +22,8 @@ Claude mimar, Gemini (Antigravity) işçi. Kullanıcıyla Türkçe konuş; Gemin
 - 2026-12-11: #1 iskelet PR #12 incelendi, birleştirildi. Not: yeni Flutter şablonu `material_ui` paketini kullanıyor (flutter/material.dart yerine).
 - 2026-12-11: #2 PR #13 birleştirildi. google-services.json'da oauth_client boştu (Google girişi açılmadan üretilmiş) → düzeltme görevi #14 açıldı.
 - 2026-12-11: PR #15 (google-services.json OAuth istemcileri) ve PR #16 (#3 Dersler sekmesi) birleştirildi. #14'te adım 5–7 kaldı (başlangıçta kullanıcı belgesi, authorizationForScopes kaldırma).
+- 2026-12-11: PR #17 (#14 kalanlar) birleştirildi, #14 kapandı. Google girişi gerçek cihazda henüz denenmedi.
 
 ## Bekleyen işler
-- Sıradaki: #14 kalan adımlar, sonra #4.
+- Sıradaki: #4. Kullanıcı debug APK ile telefonda Google girişini denemeli.
 - firestore.rules canlıya alınmadan önce kullanıcıya sorulacak.
