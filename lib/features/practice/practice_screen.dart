@@ -3,6 +3,7 @@ import 'dart:developer' as developer;
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -99,12 +100,19 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
       ? (widget.exercise.durationSec ?? 30)
       : null;
 
+  late final RecorderService _recorder;
+  late final PlayerService _player;
+  late final TtsService _tts;
+
   @override
   void initState() {
     super.initState();
-    final recorder = ref.read(recorderServiceProvider);
-    final player = ref.read(playerServiceProvider);
-    final tts = ref.read(ttsServiceProvider);
+    _recorder = ref.read(recorderServiceProvider);
+    _player = ref.read(playerServiceProvider);
+    _tts = ref.read(ttsServiceProvider);
+    final recorder = _recorder;
+    final player = _player;
+    final tts = _tts;
 
     _elapsedSub = recorder.elapsedSecondsStream.listen((seconds) {
       if (!mounted) return;
@@ -151,6 +159,15 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
 
   @override
   void dispose() {
+    if (_isRecording) {
+      unawaited(_recorder.stop());
+    }
+    if (_isPlaying) {
+      unawaited(_player.stop());
+    }
+    if (_isSpeaking) {
+      unawaited(_tts.stop());
+    }
     _elapsedSub?.cancel();
     _amplitudeSub?.cancel();
     _autoStopSub?.cancel();
@@ -163,14 +180,14 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
     final text = widget.exercise.text;
     if (text == null || text.trim().isEmpty) return;
 
-    final tts = ref.read(ttsServiceProvider);
+    final tts = _tts;
     if (_isSpeaking) {
       await tts.stop();
       return;
     }
 
     if (_isPlaying) {
-      await ref.read(playerServiceProvider).stop();
+      await _player.stop();
     }
 
     setState(() {
@@ -214,10 +231,10 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
     }
 
     if (_isSpeaking) {
-      await ref.read(ttsServiceProvider).stop();
+      await _tts.stop();
     }
     if (_isPlaying) {
-      await ref.read(playerServiceProvider).stop();
+      await _player.stop();
     }
 
     setState(() {
@@ -230,30 +247,43 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
     });
 
     try {
-      await ref.read(recorderServiceProvider).start();
+      await _recorder.start();
       if (!mounted) return;
       setState(() {
         _isRecording = true;
       });
-    } catch (_) {
+    } catch (error, stackTrace) {
+      developer.log(
+        'Recording failed to start',
+        name: 'PracticeScreen',
+        error: error,
+        stackTrace: stackTrace,
+      );
       if (!mounted) return;
       setState(() {
         _isRecording = false;
-        _errorMessage = 'Ses kaydı başlatılamadı. Lütfen tekrar dene.';
+        _errorMessage = 'Ses kaydı başlatılamadı. Lütfen tekrar dene.'
+            '${kDebugMode ? ' ($error)' : ''}';
       });
     }
   }
 
   Future<void> _stopRecording() async {
     try {
-      final path = await ref.read(recorderServiceProvider).stop();
+      final path = await _recorder.stop();
       if (!mounted) return;
       setState(() {
         _isRecording = false;
         _amplitude = 0.0;
         _recordedPath = path;
       });
-    } catch (_) {
+    } catch (error, stackTrace) {
+      developer.log(
+        'Recording failed to stop',
+        name: 'PracticeScreen',
+        error: error,
+        stackTrace: stackTrace,
+      );
       if (!mounted) return;
       setState(() {
         _isRecording = false;
@@ -267,14 +297,14 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
     final path = _recordedPath;
     if (path == null || _isEvaluating) return;
 
-    final player = ref.read(playerServiceProvider);
+    final player = _player;
     if (_isPlaying) {
       await player.stop();
       return;
     }
 
     if (_isSpeaking) {
-      await ref.read(ttsServiceProvider).stop();
+      await _tts.stop();
     }
 
     try {
@@ -289,7 +319,7 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
 
   Future<void> _reRecord() async {
     if (_isPlaying) {
-      await ref.read(playerServiceProvider).stop();
+      await _player.stop();
     }
     setState(() {
       _recordedPath = null;
@@ -314,10 +344,10 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
     }
 
     if (_isPlaying) {
-      await ref.read(playerServiceProvider).stop();
+      await _player.stop();
     }
     if (_isSpeaking) {
-      await ref.read(ttsServiceProvider).stop();
+      await _tts.stop();
     }
 
     setState(() {

@@ -5,6 +5,7 @@ import 'package:diksiyon_kocu/core/data/user_repository.dart';
 import 'package:diksiyon_kocu/features/auth/auth_service.dart';
 import 'package:diksiyon_kocu/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:diksiyon_kocu/features/onboarding/onboarding_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -78,7 +79,8 @@ void main() {
     await tester.tap(find.text('Google ile giriş yap'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(NavigationBar), findsOneWidget);
+    // No profile document yet → treated as a new user (#21).
+    expect(find.byType(OnboardingScreen), findsOneWidget);
   });
 
   testWidgets('Login screen displays Turkish error when sign-in fails', (

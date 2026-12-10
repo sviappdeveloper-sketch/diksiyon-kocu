@@ -67,7 +67,9 @@ class JustAudioPlayerService implements PlayerService {
   }
 }
 
-final playerServiceProvider = Provider.autoDispose<PlayerService>((ref) {
+// App-wide singleton: an autoDispose provider that is only `read` is
+// disposed immediately, which broke recording on device (issue #21).
+final playerServiceProvider = Provider<PlayerService>((ref) {
   final service = JustAudioPlayerService();
   ref.onDispose(() {
     unawaited(service.dispose());

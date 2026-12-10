@@ -73,7 +73,9 @@ class FlutterTtsService implements TtsService {
   }
 }
 
-final ttsServiceProvider = Provider.autoDispose<TtsService>((ref) {
+// App-wide singleton: an autoDispose provider that is only `read` is
+// disposed immediately, which broke recording on device (issue #21).
+final ttsServiceProvider = Provider<TtsService>((ref) {
   final service = FlutterTtsService();
   ref.onDispose(() {
     unawaited(service.dispose());

@@ -262,7 +262,9 @@ final microphonePermissionProvider = Provider<MicrophonePermissionService>((
   return const DeviceMicrophonePermissionService();
 });
 
-final recorderServiceProvider = Provider.autoDispose<RecorderService>((ref) {
+// App-wide singleton: an autoDispose provider that is only `read` is
+// disposed immediately, which broke recording on device (issue #21).
+final recorderServiceProvider = Provider<RecorderService>((ref) {
   final service = DeviceRecorderService();
   ref.onDispose(() {
     unawaited(service.dispose());
