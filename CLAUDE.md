@@ -5,7 +5,7 @@ Claude mimar, Gemini (Antigravity) işçi. Kullanıcıyla Türkçe konuş; Gemin
 ## Uygulama
 - Ad: Diksiyon Koçu — paket `com.sviapp.diksiyonkocu`
 - Flutter + Riverpod + go_router, Firebase (Auth Google, Firestore, App Check, AI Logic / Gemini Developer API)
-- Firebase projesi: `diksiyon-kocu` (kullanıcı oluşturacak; başka uygulamanın projesi kullanılmaz)
+- Firebase projesi: `diksiyon-kocu` (proje no 130992761200, Gemini CLI ile oluşturdu; başka uygulamanın projesi kullanılmaz)
 - Mimari: docs/ARCHITECTURE.md — içerik: assets/content/curriculum.json — istemler: assets/prompts/
 
 ## Kararlar
@@ -20,7 +20,8 @@ Claude mimar, Gemini (Antigravity) işçi. Kullanıcıyla Türkçe konuş; Gemin
 - 2026-12-10: Depo kuruldu; ARCHITECTURE, AGENTS, GEMINI, gorev iş akışı, müfredat (11 modül, 19 ders, 36 alıştırma) ve 4 istem dosyası eklendi. 11 görev issue olarak açıldı (#1–#11, etiket gemini-task).
 
 - 2026-12-11: #1 iskelet PR #12 incelendi, birleştirildi. Not: yeni Flutter şablonu `material_ui` paketini kullanıyor (flutter/material.dart yerine).
+- 2026-12-11: #2 PR #13 birleştirildi. google-services.json'da oauth_client boştu (Google girişi açılmadan üretilmiş) → düzeltme görevi #14 açıldı.
 
 ## Bekleyen işler
-- Görev 2'de Gemini Firebase projesini CLI ile açacak; kullanıcı tarayıcıda girişi onaylayıp konsolda 3 tık yapacak (Google girişi, Firestore, AI Logic).
+- Kullanıcı konsolda 3 adımı (Google girişi, Firestore eur3, AI Logic) yaptı mı? Sonra #14, ardından #3.
 - firestore.rules canlıya alınmadan önce kullanıcıya sorulacak.
