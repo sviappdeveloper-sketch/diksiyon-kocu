@@ -147,7 +147,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/studyo',
                 builder: (context, state) =>
-                    const _TabPlaceholderScreen(title: 'Stüdyo'),
+                    const _TabPlaceholderScreen(
+                  title: 'Stüdyo',
+                  icon: Icons.videocam_outlined,
+                  description:
+                      'Teleprompter ile haber sunumu ve yapay zekânın yazdığı '
+                      'haber metinleriyle kamera karşısında prova.',
+                ),
               ),
             ],
           ),
@@ -156,7 +162,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/ilerleme',
                 builder: (context, state) =>
-                    const _TabPlaceholderScreen(title: 'İlerleme'),
+                    const _TabPlaceholderScreen(
+                  title: 'İlerleme',
+                  icon: Icons.insights_outlined,
+                  description:
+                      'Puan grafiklerin, en sık hata yaptığın kelimeler ve '
+                      'çalışma serin burada görünecek.',
+                ),
               ),
             ],
           ),
@@ -210,21 +222,52 @@ class _AppShell extends StatelessWidget {
 }
 
 class _TabPlaceholderScreen extends StatelessWidget {
-  const _TabPlaceholderScreen({required this.title});
+  const _TabPlaceholderScreen({
+    required this.title,
+    this.icon,
+    this.description,
+  });
 
   final String title;
+  final IconData? icon;
+  final String? description;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(title),
         actions: const [ProfileAvatarButton()],
       ),
       body: Center(
-        child: Text(
-          title,
-          style: Theme.of(context).textTheme.headlineMedium,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: description == null
+              ? Text(title, style: theme.textTheme.headlineMedium)
+              : Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          icon ?? Icons.construction,
+                          size: 56,
+                          color: theme.colorScheme.primary,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          description!,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyLarge,
+                        ),
+                        const SizedBox(height: 16),
+                        const Chip(label: Text('Yakında')),
+                      ],
+                    ),
+                  ),
+                ),
         ),
       ),
     );
