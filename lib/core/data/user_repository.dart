@@ -1,10 +1,19 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/auth/auth_service.dart';
 import 'models/user_profile.dart';
 
 final userRepositoryProvider = Provider<UserRepository>((ref) {
   return UserRepository(FirebaseFirestore.instance);
+});
+
+final currentUserProfileProvider = StreamProvider<UserProfile?>((ref) {
+  final user = ref.watch(authStateProvider).value;
+  if (user == null) {
+    return Stream<UserProfile?>.value(null);
+  }
+  return ref.watch(userRepositoryProvider).watchUser(user.uid);
 });
 
 class UserRepository {

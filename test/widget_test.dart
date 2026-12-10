@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:diksiyon_kocu/core/data/models/user_profile.dart';
+import 'package:diksiyon_kocu/core/data/user_repository.dart';
 import 'package:diksiyon_kocu/features/auth/auth_service.dart';
 import 'package:diksiyon_kocu/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -57,6 +59,9 @@ void main() {
       ProviderScope(
         overrides: [
           authServiceProvider.overrideWithValue(fakeAuth),
+          currentUserProfileProvider.overrideWith(
+            (ref) => Stream.value(null),
+          ),
         ],
         child: const DiksiyonKocuApp(),
       ),
@@ -88,6 +93,9 @@ void main() {
       ProviderScope(
         overrides: [
           authServiceProvider.overrideWithValue(fakeAuth),
+          currentUserProfileProvider.overrideWith(
+            (ref) => Stream.value(null),
+          ),
         ],
         child: const DiksiyonKocuApp(),
       ),
@@ -116,6 +124,9 @@ void main() {
         ProviderScope(
           overrides: [
             authServiceProvider.overrideWithValue(fakeAuth),
+            currentUserProfileProvider.overrideWith(
+              (ref) => Stream.value(UserProfile.initial(uid: 'uid-1')),
+            ),
           ],
           child: const DiksiyonKocuApp(),
         ),
