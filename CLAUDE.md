@@ -25,7 +25,8 @@ Claude mimar, Gemini (Antigravity) işçi. Kullanıcıyla Türkçe konuş; Gemin
 - 2026-12-11: PR #17 (#14 kalanlar) birleştirildi, #14 kapandı. Google girişi gerçek cihazda henüz denenmedi.
 - 2026-12-11: PR #18 (#4 kayıt/oynatma/TTS + pratik ekranı) birleştirildi. compileSdk=37 (permission_handler gereği).
 - 2026-12-11: PR #19 (#5 Gemini değerlendirme + geri bildirim ekranı) birleştirildi. Model: gemini-3.8-flash (Firebase AI Logic, faturasız; doğrulandı).
+- 2026-12-11: Kullanıcının isteğiyle CI eklendi: main'e her push'ta `.github/workflows/test-apk.yml` debug APK derleyip `test-N` ön sürümü olarak yayınlar. Ortak test anahtarı `android/app/test-debug.keystore` (SHA-1 A0:28:E2:BE:…:CB:5A) depoda; Firebase'e kaydı #6'ya adım 0 olarak eklendi. Test-1 APK kullanıcıya gönderildi. APK indirme: releases/assets REST API (gh release download GraphQL'e takılıyor).
 
 ## Bekleyen işler
-- Sıradaki: #6. Kullanıcı telefonda Google girişi + mikrofon kaydını denemeli (henüz cihaz testi yok).
+- Sıradaki: #6 (adım 0: test anahtarı SHA'larını Firebase'e kaydet). O birleşene kadar test APK'da Google girişi çalışmaz. Kullanıcı telefonda Google girişi + mikrofon kaydını denemeli (henüz cihaz testi yok).
 - firestore.rules canlıya alınmadan önce kullanıcıya sorulacak.
