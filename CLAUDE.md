@@ -23,7 +23,8 @@ Claude mimar, Gemini (Antigravity) işçi. Kullanıcıyla Türkçe konuş; Gemin
 - 2026-12-11: #2 PR #13 birleştirildi. google-services.json'da oauth_client boştu (Google girişi açılmadan üretilmiş) → düzeltme görevi #14 açıldı.
 - 2026-12-11: PR #15 (google-services.json OAuth istemcileri) ve PR #16 (#3 Dersler sekmesi) birleştirildi. #14'te adım 5–7 kaldı (başlangıçta kullanıcı belgesi, authorizationForScopes kaldırma).
 - 2026-12-11: PR #17 (#14 kalanlar) birleştirildi, #14 kapandı. Google girişi gerçek cihazda henüz denenmedi.
+- 2026-12-11: PR #18 (#4 kayıt/oynatma/TTS + pratik ekranı) birleştirildi. compileSdk=37 (permission_handler gereği).
 
 ## Bekleyen işler
-- Sıradaki: #4. Kullanıcı debug APK ile telefonda Google girişini denemeli.
+- Sıradaki: #5. Kullanıcı telefonda Google girişi + mikrofon kaydını denemeli (henüz cihaz testi yok).
 - firestore.rules canlıya alınmadan önce kullanıcıya sorulacak.
