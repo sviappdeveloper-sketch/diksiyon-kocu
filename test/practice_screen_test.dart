@@ -1,12 +1,20 @@
 import 'dart:async';
+import 'dart:typed_data';
 
+import 'package:diksiyon_kocu/core/ai/ai_service.dart';
 import 'package:diksiyon_kocu/core/audio/player_service.dart';
 import 'package:diksiyon_kocu/core/audio/recorder_service.dart';
 import 'package:diksiyon_kocu/core/audio/tts_service.dart';
 import 'package:diksiyon_kocu/core/data/models/curriculum.dart';
+import 'package:diksiyon_kocu/core/data/models/evaluation_result.dart';
+import 'package:diksiyon_kocu/core/data/models/user_profile.dart';
+import 'package:diksiyon_kocu/core/data/user_repository.dart';
+import 'package:diksiyon_kocu/features/auth/auth_service.dart';
+import 'package:diksiyon_kocu/features/practice/feedback_screen.dart';
 import 'package:diksiyon_kocu/features/practice/practice_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FakeRecorderService implements RecorderService {
@@ -143,29 +151,120 @@ class FakePermissionService implements MicrophonePermissionService {
   }
 }
 
+class _SignedInAuth implements AuthService {
+  const _SignedInAuth();
+
+  @override
+  Stream<AuthUser?> authStateChanges() => Stream.value(
+        const AuthUser(uid: 'u1', displayName: 'Spiker'),
+      );
+
+  @override
+  Future<AuthUser?> signInWithGoogle() async => null;
+
+  @override
+  Future<void> signOut() async {}
+}
+
+class _FakeAiService implements AiService {
+  _FakeAiService({this.error, this.completer});
+
+  final Object? error;
+  final Completer<EvaluationResult>? completer;
+
+  @override
+  Future<EvaluationResult> evaluate({
+    required String uid,
+    required Uint8List audioBytes,
+    required Exercise exercise,
+    required int userLevel,
+    int? audioDurationSeconds,
+  }) async {
+    if (completer != null) return completer!.future;
+    throw error!;
+  }
+}
+
+const _sampleResult = EvaluationResult(
+  transcript: 'Sabah başlayan yağmur öğleden sonra dindi.',
+  overall: 88,
+  scores: EvaluationScores(
+    telaffuz: 90,
+    vurgu: 86,
+    tonlama: 88,
+    durak: 85,
+    hiz: 87,
+    netlik: 91,
+    akicilik: 89,
+  ),
+  wpm: 145,
+  issues: [],
+  strengths: ['Net telaffuz.'],
+  nextSteps: ['Aynı tempoyu koru.'],
+  summary: 'Çok iyi bir okuma!',
+);
+
 Widget _wrapPractice({
   required Exercise exercise,
   required FakeRecorderService recorder,
   required FakePlayerService player,
   required FakeTtsService tts,
   required FakePermissionService permission,
+  AiService? aiService,
+  SaveSessionFn? saveSession,
 }) {
+  final router = GoRouter(
+    initialLocation: '/practice',
+    routes: [
+      GoRoute(
+        path: '/practice',
+        builder: (context, state) => PracticeScreen(
+          title: 'Test Dersi',
+          exercise: exercise,
+          lessonId: 'lesson-1',
+        ),
+      ),
+      GoRoute(
+        path: '/feedback',
+        builder: (context, state) => FeedbackScreen(
+          args: state.extra! as FeedbackScreenArgs,
+        ),
+      ),
+    ],
+  );
+
   return ProviderScope(
     overrides: [
+      authServiceProvider.overrideWithValue(const _SignedInAuth()),
+      currentUserProfileProvider.overrideWith(
+        (ref) => Stream.value(UserProfile.initial(uid: 'u1')),
+      ),
       recorderServiceProvider.overrideWithValue(recorder),
       playerServiceProvider.overrideWithValue(player),
       ttsServiceProvider.overrideWithValue(tts),
       microphonePermissionProvider.overrideWithValue(permission),
+      readAudioBytesProvider.overrideWithValue(
+        (_) async => Uint8List.fromList([1, 2, 3, 4]),
+      ),
+      saveSessionProvider.overrideWithValue(
+        saveSession ??
+            ({
+              required String uid,
+              required String exerciseId,
+              String? lessonId,
+              required String type,
+              required EvaluationResult result,
+            }) async {},
+      ),
+      if (aiService != null) aiServiceProvider.overrideWithValue(aiService),
     ],
-    child: MaterialApp(
-      home: PracticeScreen(title: 'Test Dersi', exercise: exercise),
-    ),
+    child: MaterialApp.router(routerConfig: router),
   );
 }
 
 void main() {
   testWidgets(
-    'Read exercise records, plays back, shows Yakında snackbar, and re-records',
+    'Read exercise records, plays back, evaluates with loading state, and opens feedback',
     (WidgetTester tester) async {
       final recorder = FakeRecorderService();
       final player = FakePlayerService();
@@ -173,6 +272,8 @@ void main() {
       final permission = FakePermissionService(
         MicrophonePermissionState.granted,
       );
+      final evalCompleter = Completer<EvaluationResult>();
+      var savedSessions = 0;
 
       const exercise = Exercise(
         id: 'read-1',
@@ -189,8 +290,19 @@ void main() {
           player: player,
           tts: tts,
           permission: permission,
+          aiService: _FakeAiService(completer: evalCompleter),
+          saveSession: ({
+            required String uid,
+            required String exerciseId,
+            String? lessonId,
+            required String type,
+            required EvaluationResult result,
+          }) async {
+            savedSessions++;
+          },
         ),
       );
+      await tester.pumpAndSettle();
 
       expect(find.text('Acele etmeden oku.'), findsOneWidget);
       expect(
@@ -223,17 +335,74 @@ void main() {
       expect(player.lastPlayedPath, '/tmp/recordings/rec_test.wav');
       expect(find.text('Durdur'), findsOneWidget);
 
-      // Evaluate shows Yakında snackbar.
+      // Evaluate shows loading state ("Koçun dinliyor…") then navigates to feedback.
       await tester.tap(find.text('Değerlendir'));
       await tester.pump();
-      expect(find.text('Yakında'), findsOneWidget);
+      expect(find.text('Koçun dinliyor…'), findsOneWidget);
 
-      // Re-record returns to recording controls.
-      await tester.tap(find.text('Tekrar kaydet'));
+      evalCompleter.complete(_sampleResult);
+      await tester.pumpAndSettle();
+
+      expect(savedSessions, 1);
+      expect(find.text('Çok iyi bir okuma!'), findsOneWidget);
+      expect(find.text('88'), findsAtLeastNWidgets(1));
+
+      // Tapping Tekrar dene returns to PracticeScreen ready to record again.
+      await tester.scrollUntilVisible(
+        find.text('Tekrar dene'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('Tekrar dene'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tekrar dene'));
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.mic), findsOneWidget);
     },
   );
+
+  testWidgets('Daily limit error shows friendly Turkish message without crash',
+      (WidgetTester tester) async {
+    final recorder = FakeRecorderService();
+    final player = FakePlayerService();
+    final tts = FakeTtsService();
+    final permission = FakePermissionService(
+      MicrophonePermissionState.granted,
+    );
+
+    const exercise = Exercise(
+      id: 'read-2',
+      type: ExerciseType.read,
+      instruction: 'Oku.',
+      text: 'Deneme metni.',
+      focus: ['netlik'],
+    );
+
+    await tester.pumpWidget(
+      _wrapPractice(
+        exercise: exercise,
+        recorder: recorder,
+        player: player,
+        tts: tts,
+        permission: permission,
+        aiService: _FakeAiService(error: const DailyLimitReachedException()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.mic));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.stop));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Değerlendir'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Bugünlük yapay zekâ hakkın doldu, yarın devam!'),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('Repeat exercise requires pressing Dinle before recording', (
     WidgetTester tester,
@@ -262,6 +431,7 @@ void main() {
         permission: permission,
       ),
     );
+    await tester.pumpAndSettle();
 
     // Record button is disabled before listening.
     final micButtonBefore = tester.widget<ElevatedButton>(
@@ -309,6 +479,7 @@ void main() {
         permission: permission,
       ),
     );
+    await tester.pumpAndSettle();
 
     expect(find.text('Yarın neler yapacaksın?'), findsOneWidget);
     expect(find.text('Kalan süre: 00:30'), findsOneWidget);
@@ -348,6 +519,7 @@ void main() {
           permission: permission,
         ),
       );
+      await tester.pumpAndSettle();
 
       await tester.tap(find.byIcon(Icons.mic));
       await tester.pumpAndSettle();

@@ -42,7 +42,11 @@ class ExerciseScreen extends ConsumerWidget {
           return _TimedExerciseScreen(title: title, exercise: exercise);
         }
 
-        return PracticeScreen(title: title, exercise: exercise);
+        return PracticeScreen(
+          title: title,
+          exercise: exercise,
+          lessonId: lesson?.id,
+        );
       },
     );
   }
