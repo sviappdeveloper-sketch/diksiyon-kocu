@@ -19,6 +19,8 @@ Claude mimar, Gemini (Antigravity) işçi. Kullanıcıyla Türkçe konuş; Gemin
 ## Son işlemler
 - 2026-12-10: Depo kuruldu; ARCHITECTURE, AGENTS, GEMINI, gorev iş akışı, müfredat (11 modül, 19 ders, 36 alıştırma) ve 4 istem dosyası eklendi. 11 görev issue olarak açıldı (#1–#11, etiket gemini-task).
 
+- 2026-12-11: #1 iskelet PR #12 incelendi, birleştirildi. Not: yeni Flutter şablonu `material_ui` paketini kullanıyor (flutter/material.dart yerine).
+
 ## Bekleyen işler
 - Görev 2'de Gemini Firebase projesini CLI ile açacak; kullanıcı tarayıcıda girişi onaylayıp konsolda 3 tık yapacak (Google girişi, Firestore, AI Logic).
 - firestore.rules canlıya alınmadan önce kullanıcıya sorulacak.
