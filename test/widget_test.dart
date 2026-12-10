@@ -1,42 +1,161 @@
+import 'dart:async';
+
+import 'package:diksiyon_kocu/features/auth/auth_service.dart';
 import 'package:diksiyon_kocu/main.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+class _FakeAuthService implements AuthService {
+  _FakeAuthService({AuthUser? initialUser, this.signInError})
+      : _currentUser = initialUser;
+
+  final _controller = StreamController<AuthUser?>.broadcast();
+  AuthUser? _currentUser;
+  Object? signInError;
+  bool signOutCalled = false;
+
+  @override
+  Stream<AuthUser?> authStateChanges() async* {
+    yield _currentUser;
+    yield* _controller.stream;
+  }
+
+  @override
+  Future<AuthUser?> signInWithGoogle() async {
+    if (signInError != null) {
+      throw signInError!;
+    }
+    const user = AuthUser(
+      uid: 'test-uid',
+      displayName: 'Test Spiker',
+      email: 'test@sviapp.com',
+    );
+    _currentUser = user;
+    _controller.add(user);
+    return user;
+  }
+
+  @override
+  Future<void> signOut() async {
+    signOutCalled = true;
+    _currentUser = null;
+    _controller.add(null);
+  }
+
+  Future<void> dispose() => _controller.close();
+}
 
 void main() {
-  testWidgets('App renders 4 Turkish tabs and switches between them', (
+  testWidgets('Signed-out user sees login screen and can sign in', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: DiksiyonKocuApp()));
+    final fakeAuth = _FakeAuthService();
+    addTearDown(fakeAuth.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authServiceProvider.overrideWithValue(fakeAuth),
+        ],
+        child: const DiksiyonKocuApp(),
+      ),
+    );
     await tester.pumpAndSettle();
 
-    final navBar = find.byType(NavigationBar);
-    expect(navBar, findsOneWidget);
-
-    for (final label in ['Bugün', 'Dersler', 'Stüdyo', 'İlerleme']) {
-      expect(
-        find.descendant(of: navBar, matching: find.text(label)),
-        findsOneWidget,
-      );
-    }
-
-    // Initially on Bugün tab.
+    expect(find.text('Diksiyon Koçu'), findsOneWidget);
     expect(
-      find.descendant(of: find.byType(AppBar), matching: find.text('Bugün')),
+      find.text('Sesini bir spiker gibi kullanmayı öğren.'),
       findsOneWidget,
     );
+    expect(find.text('Google ile giriş yap'), findsOneWidget);
 
-    // Switch through remaining tabs and verify each placeholder screen renders.
-    for (final label in ['Dersler', 'Stüdyo', 'İlerleme', 'Bugün']) {
-      await tester.tap(
-        find.descendant(of: navBar, matching: find.text(label)),
+    await tester.tap(find.text('Google ile giriş yap'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
+  testWidgets('Login screen displays Turkish error when sign-in fails', (
+    WidgetTester tester,
+  ) async {
+    final fakeAuth = _FakeAuthService(
+      signInError: const AuthException('Bağlantı hatası oluştu.'),
+    );
+    addTearDown(fakeAuth.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authServiceProvider.overrideWithValue(fakeAuth),
+        ],
+        child: const DiksiyonKocuApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Google ile giriş yap'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bağlantı hatası oluştu.'), findsOneWidget);
+  });
+
+  testWidgets(
+    'Signed-in user navigates 4 Turkish tabs and returns to login on sign-out',
+    (WidgetTester tester) async {
+      final fakeAuth = _FakeAuthService(
+        initialUser: const AuthUser(
+          uid: 'uid-1',
+          displayName: 'Ayşe Yılmaz',
+          email: 'ayse@sviapp.com',
+        ),
+      );
+      addTearDown(fakeAuth.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authServiceProvider.overrideWithValue(fakeAuth),
+          ],
+          child: const DiksiyonKocuApp(),
+        ),
       );
       await tester.pumpAndSettle();
 
-      expect(
-        find.descendant(of: find.byType(AppBar), matching: find.text(label)),
-        findsOneWidget,
-      );
-    }
-  });
+      final navBar = find.byType(NavigationBar);
+      expect(navBar, findsOneWidget);
+
+      for (final label in ['Bugün', 'Dersler', 'Stüdyo', 'İlerleme']) {
+        expect(
+          find.descendant(of: navBar, matching: find.text(label)),
+          findsOneWidget,
+        );
+      }
+
+      for (final label in ['Dersler', 'Stüdyo', 'İlerleme', 'Bugün']) {
+        await tester.tap(
+          find.descendant(of: navBar, matching: find.text(label)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.descendant(of: find.byType(AppBar), matching: find.text(label)),
+          findsOneWidget,
+        );
+      }
+
+      // Open profile sheet and sign out.
+      await tester.tap(find.byTooltip('Profil'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ayşe Yılmaz'), findsOneWidget);
+      expect(find.text('Çıkış yap'), findsOneWidget);
+
+      await tester.tap(find.text('Çıkış yap'));
+      await tester.pumpAndSettle();
+
+      expect(fakeAuth.signOutCalled, isTrue);
+      expect(find.text('Google ile giriş yap'), findsOneWidget);
+    },
+  );
 }
