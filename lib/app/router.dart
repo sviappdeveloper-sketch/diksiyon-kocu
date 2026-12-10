@@ -9,6 +9,7 @@ import '../features/lessons/lesson_screen.dart';
 import '../features/lessons/lessons_screen.dart';
 import '../features/lessons/module_lessons_screen.dart';
 import '../features/practice/exercise_screen.dart';
+import '../features/practice/feedback_screen.dart';
 
 class _RouterRefreshNotifier extends ChangeNotifier {
   void refresh() => notifyListeners();
@@ -51,6 +52,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final id = state.pathParameters['id']!;
           return ExerciseScreen(exerciseId: id);
+        },
+      ),
+      GoRoute(
+        path: '/feedback',
+        builder: (context, state) {
+          final args = state.extra! as FeedbackScreenArgs;
+          return FeedbackScreen(args: args);
         },
       ),
       StatefulShellRoute.indexedStack(
