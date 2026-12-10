@@ -24,7 +24,8 @@ Claude mimar, Gemini (Antigravity) işçi. Kullanıcıyla Türkçe konuş; Gemin
 - 2026-12-11: PR #15 (google-services.json OAuth istemcileri) ve PR #16 (#3 Dersler sekmesi) birleştirildi. #14'te adım 5–7 kaldı (başlangıçta kullanıcı belgesi, authorizationForScopes kaldırma).
 - 2026-12-11: PR #17 (#14 kalanlar) birleştirildi, #14 kapandı. Google girişi gerçek cihazda henüz denenmedi.
 - 2026-12-11: PR #18 (#4 kayıt/oynatma/TTS + pratik ekranı) birleştirildi. compileSdk=37 (permission_handler gereği).
+- 2026-12-11: PR #19 (#5 Gemini değerlendirme + geri bildirim ekranı) birleştirildi. Model: gemini-3.8-flash (Firebase AI Logic, faturasız; doğrulandı).
 
 ## Bekleyen işler
-- Sıradaki: #5. Kullanıcı telefonda Google girişi + mikrofon kaydını denemeli (henüz cihaz testi yok).
+- Sıradaki: #6. Kullanıcı telefonda Google girişi + mikrofon kaydını denemeli (henüz cihaz testi yok).
 - firestore.rules canlıya alınmadan önce kullanıcıya sorulacak.
