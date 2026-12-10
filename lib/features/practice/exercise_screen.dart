@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/data/curriculum_repository.dart';
 import '../../core/data/models/curriculum.dart';
 import '../lessons/lesson_icons.dart';
+import 'practice_screen.dart';
 
 class ExerciseScreen extends ConsumerWidget {
   const ExerciseScreen({super.key, required this.exerciseId});
@@ -41,7 +42,7 @@ class ExerciseScreen extends ConsumerWidget {
           return _TimedExerciseScreen(title: title, exercise: exercise);
         }
 
-        return _PlaceholderExerciseScreen(title: title, exercise: exercise);
+        return PracticeScreen(title: title, exercise: exercise);
       },
     );
   }
@@ -251,93 +252,6 @@ class _TimedExerciseScreenState extends State<_TimedExerciseScreen> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PlaceholderExerciseScreen extends StatelessWidget {
-  const _PlaceholderExerciseScreen({
-    required this.title,
-    required this.exercise,
-  });
-
-  final String title;
-  final Exercise exercise;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                Chip(
-                  avatar: Icon(exerciseTypeIcon(exercise.type), size: 18),
-                  label: Text(exercise.type.labelTr),
-                ),
-                if (exercise.durationSec != null)
-                  Chip(label: Text('${exercise.durationSec} sn')),
-                if (exercise.targetWpm != null)
-                  Chip(label: Text('Hedef: ${exercise.targetWpm} kelime/dk')),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Yönerge',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              exercise.instruction,
-              style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
-            ),
-            if (exercise.text != null && exercise.text!.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(
-                    exercise.text!,
-                    style: theme.textTheme.titleMedium?.copyWith(height: 1.6),
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(height: 24),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.mic_none, color: colorScheme.onSurfaceVariant),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'Ses kaydı ve yapay zekâ değerlendirmesi bir sonraki adımda eklenecek.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ),
       ),
     );

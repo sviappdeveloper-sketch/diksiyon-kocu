@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:diksiyon_kocu/core/audio/player_service.dart';
+import 'package:diksiyon_kocu/core/audio/recorder_service.dart';
+import 'package:diksiyon_kocu/core/audio/tts_service.dart';
 import 'package:diksiyon_kocu/core/data/curriculum_repository.dart';
 import 'package:diksiyon_kocu/core/data/models/user_profile.dart';
 import 'package:diksiyon_kocu/core/data/user_repository.dart';
@@ -10,6 +13,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'practice_screen_test.dart';
 
 class _MemoryAssetBundle extends CachingAssetBundle {
   _MemoryAssetBundle(this._content);
@@ -141,11 +146,15 @@ void main() {
     },
   );
 
-  testWidgets('Non-timer exercise opens placeholder with instruction and text', (
+  testWidgets('Non-timer exercise opens practice screen with instruction and text', (
     WidgetTester tester,
   ) async {
     final rawJson = File(CurriculumRepository.assetPath).readAsStringSync();
       final repo = CurriculumRepository(bundle: _MemoryAssetBundle(rawJson));
+    final recorder = FakeRecorderService();
+    final player = FakePlayerService();
+    final tts = FakeTtsService();
+    final permission = FakePermissionService(MicrophonePermissionState.granted);
 
     await tester.pumpWidget(
       ProviderScope(
@@ -155,6 +164,10 @@ void main() {
             (ref) => Stream.value(UserProfile.initial(uid: 'u1')),
           ),
           curriculumRepositoryProvider.overrideWithValue(repo),
+          recorderServiceProvider.overrideWithValue(recorder),
+          playerServiceProvider.overrideWithValue(player),
+          ttsServiceProvider.overrideWithValue(tts),
+          microphonePermissionProvider.overrideWithValue(permission),
         ],
         child: const DiksiyonKocuApp(),
       ),
