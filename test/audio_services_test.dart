@@ -12,7 +12,16 @@ void main() {
       expect(RecorderService.maxDurationSeconds, 90);
       expect(RecorderService.maxStoredRecordings, 30);
       expect(TtsService.languageCode, 'tr-TR');
-      expect(TtsService.speechRate, 0.47);
+    });
+
+    test('AI voice options and cache key are stable', () {
+      expect(CoachVoice.kadin.geminiVoiceName, 'Kore');
+      expect(CoachVoice.erkek.geminiVoiceName, 'Charon');
+      expect(CoachVoice.fromName('erkek'), CoachVoice.erkek);
+      expect(CoachVoice.fromName(null), CoachVoice.kadin);
+      expect(fnv1a64('kadin|Merhaba'), fnv1a64('kadin|Merhaba'));
+      expect(fnv1a64('kadin|Merhaba'), isNot(fnv1a64('erkek|Merhaba')));
+      expect(fnv1a64(''), 'cbf29ce484222325');
     });
 
     test('normalizeAmplitudeDb clamps and scales dBFS values', () {

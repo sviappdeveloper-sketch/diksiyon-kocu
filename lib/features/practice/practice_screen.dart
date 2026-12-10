@@ -197,11 +197,15 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
 
     try {
       await tts.speak(text);
+    } on TtsException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = e.message;
+      });
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _errorMessage =
-            'Seslendirme başlatılamadı. Cihaz ses ayarlarını kontrol et.';
+        _errorMessage = 'Yapay zekâ sesi çalınamadı. Lütfen tekrar dene.';
       });
     }
   }
