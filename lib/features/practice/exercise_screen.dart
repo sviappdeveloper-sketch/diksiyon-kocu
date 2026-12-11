@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/data/curriculum_repository.dart';
 import '../../core/data/models/curriculum.dart';
+import '../../core/data/user_repository.dart';
+import '../auth/auth_service.dart';
 import '../lessons/lesson_icons.dart';
 import 'practice_screen.dart';
 
@@ -52,7 +54,7 @@ class ExerciseScreen extends ConsumerWidget {
   }
 }
 
-class _TimedExerciseScreen extends StatefulWidget {
+class _TimedExerciseScreen extends ConsumerStatefulWidget {
   const _TimedExerciseScreen({
     required this.title,
     required this.exercise,
@@ -62,10 +64,11 @@ class _TimedExerciseScreen extends StatefulWidget {
   final Exercise exercise;
 
   @override
-  State<_TimedExerciseScreen> createState() => _TimedExerciseScreenState();
+  ConsumerState<_TimedExerciseScreen> createState() =>
+      _TimedExerciseScreenState();
 }
 
-class _TimedExerciseScreenState extends State<_TimedExerciseScreen> {
+class _TimedExerciseScreenState extends ConsumerState<_TimedExerciseScreen> {
   Timer? _timer;
   late int _totalSeconds;
   late int _remainingSeconds;
@@ -113,12 +116,28 @@ class _TimedExerciseScreenState extends State<_TimedExerciseScreen> {
           _remainingSeconds = 0;
           _isRunning = false;
         });
+        _markDone();
       } else {
         setState(() {
           _remainingSeconds -= 1;
         });
       }
     });
+  }
+
+  void _markDone() {
+    try {
+      final user = ref.read(authStateProvider).value;
+      if (user == null) return;
+      unawaited(
+        ref
+            .read(userRepositoryProvider)
+            .markExerciseDone(user.uid, widget.exercise.id)
+            .catchError((_) {}),
+      );
+    } catch (_) {
+      // Program ticking is best-effort.
+    }
   }
 
   void _pause() {

@@ -60,9 +60,17 @@ class Exercise {
     this.durationSec,
     required this.focus,
     this.targetWpm,
+    this.title,
+    this.format,
   });
 
   final String id;
+
+  /// Only set for Diksiyon Analizi items (e.g. "1. Anlatı metni").
+  final String? title;
+
+  /// Only set for Diksiyon Analizi items: anlati | haber | tekerleme.
+  final String? format;
   final ExerciseType type;
   final String instruction;
   final String? text;
@@ -84,6 +92,8 @@ class Exercise {
       durationSec: (json['durationSec'] as num?)?.toInt(),
       focus: focus,
       targetWpm: (json['targetWpm'] as num?)?.toInt(),
+      title: json['title'] as String?,
+      format: json['format'] as String?,
     );
   }
 }

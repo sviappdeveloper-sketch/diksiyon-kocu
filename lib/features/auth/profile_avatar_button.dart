@@ -80,8 +80,8 @@ class ProfileAvatarButton extends ConsumerWidget {
                       Navigator.of(sheetContext).pop();
                       context.push('/placement');
                     },
-                    icon: const Icon(Icons.quiz_outlined),
-                    label: const Text('Seviye testini tekrarla'),
+                    icon: const Icon(Icons.graphic_eq),
+                    label: const Text('Diksiyon Analizini tekrarla'),
                   ),
                 ),
                 const SizedBox(height: 10),

@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../core/data/level_calculator.dart';
 import '../core/data/models/user_profile.dart';
 import '../core/data/user_repository.dart';
 import '../features/auth/auth_service.dart';
@@ -12,7 +11,8 @@ import '../features/lessons/lesson_screen.dart';
 import '../features/lessons/lessons_screen.dart';
 import '../features/lessons/module_lessons_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
-import '../features/onboarding/placement_result_screen.dart';
+import '../features/home/home_screen.dart';
+import '../features/onboarding/report_screen.dart';
 import '../features/onboarding/placement_test_screen.dart';
 import '../features/practice/exercise_screen.dart';
 import '../features/practice/feedback_screen.dart';
@@ -55,7 +55,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final profile = profileState.value;
       final isOnOnboardingFlow = location == '/onboarding' ||
           location == '/placement' ||
-          location == '/placement/result';
+          location.startsWith('/rapor/');
 
       // A signed-in user without a profile document (first write failed or
       // not created yet) is treated as new: send them to onboarding (#21).
@@ -80,15 +80,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/placement',
         builder: (context, state) => const PlacementTestScreen(),
-        routes: [
-          GoRoute(
-            path: 'result',
-            builder: (context, state) {
-              final summary = state.extra! as PlacementSummary;
-              return PlacementResultScreen(summary: summary);
-            },
-          ),
-        ],
+      ),
+      GoRoute(
+        path: '/rapor/:id',
+        builder: (context, state) =>
+            ReportScreen(reportId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/exercise/:id',
@@ -114,7 +110,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/bugun',
                 builder: (context, state) =>
-                    const _TabPlaceholderScreen(title: 'Bugün'),
+                    const HomeScreen(),
               ),
             ],
           ),
