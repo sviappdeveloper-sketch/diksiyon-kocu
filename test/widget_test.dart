@@ -155,7 +155,22 @@ void main() {
         await tester.tap(
           find.descendant(of: navBar, matching: find.text(label)),
         );
-        await tester.pumpAndSettle();
+        try {
+          await tester.pumpAndSettle(
+            const Duration(milliseconds: 100),
+            EnginePhase.sendSemanticsUpdate,
+            const Duration(seconds: 5),
+          );
+        } catch (_) {
+          // ignore: avoid_print
+          print(
+            'SETTLE-DEBUG tab=$label '
+            'spinners=${find.byType(CircularProgressIndicator).evaluate().length} '
+            'linear=${find.byType(LinearProgressIndicator).evaluate().length} '
+            'transient=${tester.binding.transientCallbackCount}',
+          );
+          rethrow;
+        }
 
         expect(
           find.descendant(of: find.byType(AppBar), matching: find.text(label)),

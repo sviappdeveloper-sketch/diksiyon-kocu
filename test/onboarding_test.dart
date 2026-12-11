@@ -170,7 +170,11 @@ void main() {
 
       // Analysis intro → 3 texts (skipping each in the test).
       expect(find.text('Seviyeni ve kusurlarını ölçelim'), findsOneWidget);
-      await tester.ensureVisible(find.text('Analize başla'));
+      await tester.scrollUntilVisible(
+        find.text('Analize başla'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.text('Analize başla'));
       await tester.pumpAndSettle();
       for (var i = 1; i <= 3; i++) {
