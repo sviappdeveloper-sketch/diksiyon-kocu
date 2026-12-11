@@ -47,7 +47,7 @@ jobs:
             echo "| build apk | $([ $BU = 0 ] && echo ✅ || echo ❌) |"
             [ $PUB != 0 ] && { echo; echo "<details><summary>pub get</summary>"; echo; echo '```'; tail -60 pub.txt; echo '```'; echo "</details>"; }
             [ $AN != 0 ] && { echo; echo "<details open><summary>analyze</summary>"; echo; echo '```'; grep -E "error|warning" analyze.txt | head -80; tail -3 analyze.txt; echo '```'; echo "</details>"; }
-            [ $TE != 0 ] && { echo; echo "<details open><summary>test</summary>"; echo; echo '```'; grep -E "\[E\]|Expected|Actual|Error|Exception|failed|FAILED|══" test.txt | head -80; tail -5 test.txt; echo '```'; echo "</details>"; }
+            [ $TE != 0 ] && { echo; echo "<details open><summary>test</summary>"; echo; echo '```'; grep -v "^\s*$" test.txt | grep -A30 "EXCEPTION CAUGHT" | grep -v "package:flutter_test\|dart:async\|<asynchronous suspension>\|package:stack_trace\|package:test_api\|package:fake_async" | head -160; tail -8 test.txt; echo '```'; echo "</details>"; }
             [ $BU != 0 ] && { echo; echo "<details open><summary>build</summary>"; echo; echo '```'; grep -E "error|Error|FAILURE|What went wrong" -A3 build.txt | head -80; echo '```'; echo "</details>"; }
           } > report.md
           echo "ok=$([ $PUB$AN$TE$BU = 0000 ] && echo true || echo false)" >> $GITHUB_OUTPUT
