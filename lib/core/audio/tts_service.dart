@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:firebase_ai/firebase_ai.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
@@ -152,8 +153,11 @@ class GeminiTtsService implements TtsService {
         stackTrace: stackTrace,
       );
       if (myRequest == _requestId) _setSpeaking(false);
-      throw const TtsException(
-        'Yapay zekâ sesi şu an hazırlanamadı. İnternet bağlantını kontrol edip tekrar dene.',
+      final detail = kDebugMode
+          ? '\n[Teknik ayrıntı: ${error is FirebaseAIException ? error.message : error}]'
+          : '';
+      throw TtsException(
+        'Yapay zekâ sesi şu an hazırlanamadı. İnternet bağlantını kontrol edip tekrar dene.$detail',
       );
     }
   }

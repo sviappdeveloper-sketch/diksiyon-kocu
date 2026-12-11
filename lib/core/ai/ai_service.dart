@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:developer' as developer;
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_ai/firebase_ai.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/models/curriculum.dart';
@@ -245,15 +247,43 @@ class FirebaseAiService
     List<Content> content,
     Schema responseSchema,
   ) async {
-    final model = FirebaseAI.googleAI().generativeModel(
-      model: AiConfig.model,
-      generationConfig: GenerationConfig(
-        responseMimeType: 'application/json',
-        responseSchema: responseSchema,
-      ),
-    );
-    final response = await model.generateContent(content);
-    return response.text;
+    Object? lastError;
+    for (final modelName in AiConfig.modelFallbacks) {
+      final model = FirebaseAI.googleAI().generativeModel(
+        model: modelName,
+        generationConfig: GenerationConfig(
+          responseMimeType: 'application/json',
+          responseSchema: responseSchema,
+        ),
+      );
+      try {
+        final response = await model.generateContent(content);
+        return response.text;
+      } on FirebaseAIException catch (e) {
+        lastError = e;
+        developer.log(
+          'Model $modelName failed: ${e.message}',
+          name: 'FirebaseAiService',
+        );
+        if (!_isModelUnavailable(e.message)) rethrow;
+      }
+    }
+    throw lastError ?? const AiException('Model bulunamadı.');
+  }
+
+  static bool _isModelUnavailable(String message) {
+    final m = message.toLowerCase();
+    return m.contains('not found') ||
+        m.contains('not supported') ||
+        m.contains('is not available') ||
+        m.contains('404');
+  }
+
+  static String _technical(Object e) {
+    if (!kDebugMode) return '';
+    final text = e is FirebaseAIException ? e.message : e.toString();
+    final short = text.length > 300 ? '${text.substring(0, 300)}…' : text;
+    return '\n[Teknik ayrıntı: $short]';
   }
 
   @override
@@ -469,13 +499,16 @@ class FirebaseAiService
   Future<String?> _callModel(List<Content> content, Schema schema) async {
     try {
       return await _generateJson(content, schema);
-    } on QuotaExceeded {
-      throw const AiException(
-        'Yapay zekâ servisi şu an yoğun. Lütfen biraz sonra tekrar dene.',
+    } on QuotaExceeded catch (e) {
+      throw AiException(
+        'Yapay zekâ servisi şu an yoğun. Lütfen biraz sonra tekrar dene.'
+        '${_technical(e)}',
       );
-    } on FirebaseAIException {
-      throw const AiException(
-        'Yapay zekâ değerlendirmesi alınamadı. İnternet bağlantını kontrol edip tekrar dene.',
+    } on FirebaseAIException catch (e) {
+      developer.log('AI call failed: ${e.message}', name: 'FirebaseAiService');
+      throw AiException(
+        'Yapay zekâ değerlendirmesi alınamadı. İnternet bağlantını kontrol edip tekrar dene.'
+        '${_technical(e)}',
       );
     } on SocketException {
       throw const AiException(
@@ -483,9 +516,11 @@ class FirebaseAiService
       );
     } on AiException {
       rethrow;
-    } catch (_) {
-      throw const AiException(
-        'Değerlendirme sırasında beklenmeyen bir hata oluştu. Lütfen tekrar dene.',
+    } catch (e) {
+      developer.log('AI call failed: $e', name: 'FirebaseAiService');
+      throw AiException(
+        'Değerlendirme sırasında beklenmeyen bir hata oluştu. Lütfen tekrar dene.'
+        '${_technical(e)}',
       );
     }
   }
