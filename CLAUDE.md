@@ -30,7 +30,7 @@ Eski plan: 1 iskelet → 2 Firebase/giriş → 3 içerik ve Dersler sekmesi → 
 - 2026-12-11: PR #20 (#6 onboarding + seviye testi + LevelCalculator; test anahtarı SHA'ları Firebase'e kaydedildi) birleştirildi. test-2 APK kullanıcıya gönderildi.
 - 2026-12-11: İlk cihaz testi (test-2): mikrofon çalışmadı (autoDispose provider sadece read ediliyor), Firestore production modunda kuralsız → onboarding görünmedi. Kullanıcı: uygulama kof; logo/giriş ekranı, ana menü, 3 metinle seviye analizi + kusur raporu + rapora göre ders programı istedi. Logo (assets/brand), 3 metinli placementTest, diagnosis.md, yeni plan.md, ARCHITECTURE 5b–5d eklendi; #21–#23 açıldı, #7 yeniden yazıldı.
 - 2026-12-11: PR #24 (#21 mikrofon: autoDispose servisler singleton yapıldı; firestore.rules eklendi) ve PR #26 birleştirildi: logo/ikon/splash/giriş ekranı, cihaz TTS'i kaldırıldı → Gemini TTS (gemini-3.8-flash-tts, Kadın=Kore, Erkek=Charon, cihazda önbellek), 3 metinli Diksiyon Analizi + AI kusur raporu (diagnosis.md), Bugün ana menü, rapordan 4 haftalık AI ders programı (plans/current, done.<tarih> işaretleri), Stüdyo (AI haber metni + akan teleprompter). test-5 gönderildi.
+- 2026-12-11: test-5 cihazda: kayıt çalışıyor, kota kontrolü geçiyor (kurallar yayında) ama 3 analizde de FirebaseAIException. PR #27: debug'da teknik ayrıntı + model yedekleri (3.8→3.6→2.5 flash). test-6 gönderildi; kullanıcının hata ayrıntısını iletmesi bekleniyor.
 
 ## Bekleyen işler
-- firestore.rules canlıda değil: kullanıcı Firebase konsolunda Firestore → Kurallar'a yapıştırıp Yayınla demeli (Claude'un Firebase erişimi yok). Bu olmadan profil/rapor/program kaydedilmez.
 - Sıradaki: #8 İlerleme, #10 İfade Düzeltici, #11 App Check. Kamera önizlemesi Stüdyo'da henüz yok.
