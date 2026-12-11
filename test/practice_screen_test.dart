@@ -521,6 +521,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      // The news teleprompter is tall; scroll to the record button first.
+      await tester.scrollUntilVisible(
+        find.byIcon(Icons.mic),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.byIcon(Icons.mic));
       await tester.pumpAndSettle();
 
