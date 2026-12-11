@@ -1,4 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:diksiyon_kocu/core/data/curriculum_repository.dart';
+import 'package:flutter/services.dart';
 
 import 'package:diksiyon_kocu/core/data/models/user_profile.dart';
 import 'package:diksiyon_kocu/core/data/user_repository.dart';
@@ -8,6 +13,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:diksiyon_kocu/features/onboarding/onboarding_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+class _MemoryAssetBundle extends CachingAssetBundle {
+  _MemoryAssetBundle(this._content);
+
+  final String _content;
+
+  @override
+  Future<ByteData> load(String key) {
+    final bytes = Uint8List.fromList(utf8.encode(_content));
+    return Future.value(ByteData.sublistView(bytes));
+  }
+
+  @override
+  Future<String> loadString(String key, {bool cache = true}) {
+    return Future.value(_content);
+  }
+}
+
+CurriculumRepository _testCurriculum() => CurriculumRepository(
+      bundle: _MemoryAssetBundle(
+        File(CurriculumRepository.assetPath).readAsStringSync(),
+      ),
+    );
 
 class _FakeAuthService implements AuthService {
   _FakeAuthService({AuthUser? initialUser, this.signInError})
@@ -60,6 +88,7 @@ void main() {
       ProviderScope(
         overrides: [
           authServiceProvider.overrideWithValue(fakeAuth),
+          curriculumRepositoryProvider.overrideWithValue(_testCurriculum()),
           currentUserProfileProvider.overrideWith(
             (ref) => Stream.value(null),
           ),
@@ -76,6 +105,8 @@ void main() {
     );
     expect(find.text('Google ile giriş yap'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Google ile giriş yap'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Google ile giriş yap'));
     await tester.pumpAndSettle();
 
@@ -95,6 +126,7 @@ void main() {
       ProviderScope(
         overrides: [
           authServiceProvider.overrideWithValue(fakeAuth),
+          curriculumRepositoryProvider.overrideWithValue(_testCurriculum()),
           currentUserProfileProvider.overrideWith(
             (ref) => Stream.value(null),
           ),
@@ -104,6 +136,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Google ile giriş yap'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Google ile giriş yap'));
     await tester.pumpAndSettle();
 
@@ -126,6 +160,7 @@ void main() {
         ProviderScope(
           overrides: [
             authServiceProvider.overrideWithValue(fakeAuth),
+          curriculumRepositoryProvider.overrideWithValue(_testCurriculum()),
             currentUserProfileProvider.overrideWith(
               (ref) => Stream.value(
                 UserProfile.initial(uid: 'uid-1', placementDone: true),
@@ -151,7 +186,22 @@ void main() {
         await tester.tap(
           find.descendant(of: navBar, matching: find.text(label)),
         );
-        await tester.pumpAndSettle();
+        try {
+          await tester.pumpAndSettle(
+            const Duration(milliseconds: 100),
+            EnginePhase.sendSemanticsUpdate,
+            const Duration(seconds: 5),
+          );
+        } catch (_) {
+          // ignore: avoid_print
+          print(
+            'SETTLE-DEBUG tab=$label '
+            'spinners=${find.byType(CircularProgressIndicator).evaluate().length} '
+            'linear=${find.byType(LinearProgressIndicator).evaluate().length} '
+            'transient=${tester.binding.transientCallbackCount}',
+          );
+          rethrow;
+        }
 
         expect(
           find.descendant(of: find.byType(AppBar), matching: find.text(label)),

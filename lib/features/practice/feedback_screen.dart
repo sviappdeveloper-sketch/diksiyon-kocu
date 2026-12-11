@@ -137,7 +137,20 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                     if (_isPlaying) {
                       await ref.read(playerServiceProvider).stop();
                     }
-                    await tts.speak(issue.speakableCorrect);
+                    try {
+                      await tts.speak(issue.speakableCorrect);
+                    } catch (e) {
+                      if (!sheetContext.mounted) return;
+                      ScaffoldMessenger.of(sheetContext).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            e is TtsException
+                                ? e.message
+                                : 'Yapay zekâ sesi çalınamadı.',
+                          ),
+                        ),
+                      );
+                    }
                   },
                   icon: const Icon(Icons.volume_up),
                   label: const Text('Doğru telaffuzu dinle'),

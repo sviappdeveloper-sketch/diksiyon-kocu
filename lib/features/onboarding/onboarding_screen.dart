@@ -146,7 +146,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.arrow_forward),
-                  label: const Text('Seviye Testine Başla'),
+                  label: const Text('Analize geç'),
                 ),
               ],
             ),

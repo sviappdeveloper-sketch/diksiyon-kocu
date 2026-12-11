@@ -37,6 +37,7 @@ class UserProfile {
     required this.lastPracticeDate,
     this.lastLevelUpDate,
     required this.placementDone,
+    this.lastReportId,
     required this.minutesPerDay,
     required this.dailyAi,
   });
@@ -76,6 +77,7 @@ class UserProfile {
   final String lastPracticeDate;
   final String? lastLevelUpDate;
   final bool placementDone;
+  final String? lastReportId;
   final int minutesPerDay;
   final DailyAiUsage dailyAi;
 
@@ -112,6 +114,7 @@ class UserProfile {
       lastPracticeDate: (json['lastPracticeDate'] as String?) ?? '',
       lastLevelUpDate: json['lastLevelUpDate'] as String?,
       placementDone: (json['placementDone'] as bool?) ?? false,
+      lastReportId: json['lastReportId'] as String?,
       minutesPerDay: (json['minutesPerDay'] as num?)?.toInt() ?? 15,
       dailyAi: dailyAi,
     );
@@ -129,6 +132,7 @@ class UserProfile {
       'lastPracticeDate': lastPracticeDate,
       if (lastLevelUpDate != null) 'lastLevelUpDate': lastLevelUpDate,
       'placementDone': placementDone,
+      if (lastReportId != null) 'lastReportId': lastReportId,
       'minutesPerDay': minutesPerDay,
       'dailyAi': dailyAi.toJson(),
     };

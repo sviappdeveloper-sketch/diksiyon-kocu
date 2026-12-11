@@ -8,6 +8,7 @@ import 'package:diksiyon_kocu/core/audio/tts_service.dart';
 import 'package:diksiyon_kocu/core/data/curriculum_repository.dart';
 import 'package:diksiyon_kocu/core/data/level_calculator.dart';
 import 'package:diksiyon_kocu/core/data/models/curriculum.dart';
+import 'package:diksiyon_kocu/core/data/models/diagnosis_report.dart';
 import 'package:diksiyon_kocu/core/data/models/evaluation_result.dart';
 import 'package:diksiyon_kocu/core/data/models/user_profile.dart';
 import 'package:diksiyon_kocu/core/data/user_repository.dart';
@@ -59,7 +60,7 @@ class _SignedInAuth implements AuthService {
 
 void main() {
   testWidgets(
-    'New user goes through onboarding, placement test, result screen, and lands on Bugün',
+    'New user goes through onboarding, 3-text analysis, report and lands on Bugün',
     (WidgetTester tester) async {
       final rawJson = File(CurriculumRepository.assetPath).readAsStringSync();
       final repo = CurriculumRepository(bundle: _MemoryAssetBundle(rawJson));
@@ -98,6 +99,7 @@ void main() {
               required List<({Exercise exercise, EvaluationResult? result})>
                   items,
               required PlacementSummary summary,
+              DiagnosisReport? report,
             }) async {
               savedItemCount = items.length;
               savedSummary = summary;
@@ -112,9 +114,23 @@ void main() {
                   placementDone: true,
                   minutesPerDay: savedMinutes ?? 15,
                   dailyAi: const DailyAiUsage.empty(),
+                  lastReportId: 'report-1',
                 ),
               );
+              return 'report-1';
             }),
+            reportProvider.overrideWith(
+              (ref, id) => Stream.value(
+                SavedReport(
+                  id: id,
+                  createdAt: DateTime(2026, 12, 11),
+                  average: 30,
+                  level: 1,
+                  scoreAverages: const {'telaffuz': 30, 'vurgu': 30},
+                ),
+              ),
+            ),
+            planProvider.overrideWith((ref) => Stream.value(null)),
           ],
           child: const DiksiyonKocuApp(),
         ),
@@ -147,14 +163,22 @@ void main() {
       expect(find.text('Günde ne kadar çalışabilirsin?'), findsOneWidget);
       await tester.tap(find.text('20 dk'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Seviye Testine Başla'));
+      await tester.tap(find.text('Analize geç'));
       await tester.pumpAndSettle();
 
       expect(savedMinutes, 20);
 
-      // Placement test runs 1/3 through 3/3 (allow skipping).
+      // Analysis intro → 3 texts (skipping each in the test).
+      expect(find.text('Seviyeni ve kusurlarını ölçelim'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Analize başla'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Analize başla'));
+      await tester.pumpAndSettle();
       for (var i = 1; i <= 3; i++) {
-        expect(find.text('Seviye Testi ($i/3)'), findsOneWidget);
+        expect(find.text('Diksiyon Analizi ($i/3)'), findsOneWidget);
         await tester.tap(find.text('Atla'));
         await tester.pumpAndSettle();
       }
@@ -164,32 +188,25 @@ void main() {
       expect(savedSummary!.level, 1);
       expect(savedSummary!.levelScore, 30.0);
 
-      // Placement result screen.
-      expect(find.text('Seviye Testi Sonucu'), findsOneWidget);
+      // Report screen.
+      expect(find.text('Diksiyon Raporu'), findsOneWidget);
       expect(find.text('Başlangıç'), findsOneWidget);
-
       await tester.scrollUntilVisible(
-        find.text('Planımı oluştur'),
+        find.text('Ana sayfaya dön'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('Planımı oluştur'), findsOneWidget);
-      await tester.ensureVisible(find.text('Planımı oluştur'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Planımı oluştur'));
+      await tester.tap(find.text('Ana sayfaya dön'));
       await tester.pumpAndSettle();
 
-      // Lands on Bugün tab with bottom navigation bar.
+      // Bugün main menu.
       expect(find.byType(NavigationBar), findsOneWidget);
-      expect(
-        find.descendant(of: find.byType(AppBar), matching: find.text('Bugün')),
-        findsOneWidget,
-      );
+      expect(find.text('Son Diksiyon Analizin'), findsOneWidget);
 
-      // Profile sheet includes "Seviye testini tekrarla".
+      // Profile sheet offers repeating the analysis.
       await tester.tap(find.byTooltip('Profil'));
       await tester.pumpAndSettle();
-      expect(find.text('Seviye testini tekrarla'), findsOneWidget);
+      expect(find.text('Diksiyon Analizini tekrarla'), findsOneWidget);
     },
   );
 }

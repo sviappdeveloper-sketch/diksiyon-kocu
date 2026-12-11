@@ -1,11 +1,73 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:developer' as developer;
+import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:firebase_ai/firebase_ai.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_tts/flutter_tts.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../ai/ai_config.dart';
+
+/// Voice the user picked for every in-app listening.
+enum CoachVoice {
+  kadin('Kadın', 'Kore'),
+  erkek('Erkek', 'Charon');
+
+  const CoachVoice(this.label, this.geminiVoiceName);
+
+  final String label;
+
+  /// Gemini prebuilt voice: Kore (firm, female), Charon (informative, male).
+  final String geminiVoiceName;
+
+  static CoachVoice fromName(String? name) => CoachVoice.values.firstWhere(
+        (v) => v.name == name,
+        orElse: () => CoachVoice.kadin,
+      );
+}
+
+class CoachVoiceNotifier extends Notifier<CoachVoice> {
+  static const _prefsKey = 'coach_voice';
+
+  @override
+  CoachVoice build() {
+    unawaited(_load());
+    return CoachVoice.kadin;
+  }
+
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final stored = CoachVoice.fromName(prefs.getString(_prefsKey));
+      if (stored != state) state = stored;
+    } catch (_) {}
+  }
+
+  Future<void> select(CoachVoice voice) async {
+    state = voice;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefsKey, voice.name);
+    } catch (_) {}
+  }
+}
+
+final coachVoiceProvider =
+    NotifierProvider<CoachVoiceNotifier, CoachVoice>(CoachVoiceNotifier.new);
+
+class TtsException implements Exception {
+  const TtsException(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
 
 abstract class TtsService {
   static const String languageCode = 'tr-TR';
-  static const double speechRate = 0.47;
 
   bool get isSpeaking;
   Stream<bool> get isSpeakingStream;
@@ -15,68 +77,160 @@ abstract class TtsService {
   Future<void> dispose();
 }
 
-class FlutterTtsService implements TtsService {
-  FlutterTtsService({FlutterTts? tts}) : _tts = tts ?? FlutterTts() {
-    _tts.setStartHandler(() => _setSpeaking(true));
-    _tts.setCompletionHandler(() => _setSpeaking(false));
-    _tts.setCancelHandler(() => _setSpeaking(false));
-    _tts.setErrorHandler((_) => _setSpeaking(false));
+typedef SynthesizeFn = Future<Uint8List> Function(
+  String text,
+  CoachVoice voice,
+);
+
+/// Reads text aloud with a Gemini TTS voice (no device/robot voice).
+/// Generated audio is cached on the device per (voice, text), so a sentence
+/// is synthesised only once.
+class GeminiTtsService implements TtsService {
+  GeminiTtsService({
+    required CoachVoice Function() currentVoice,
+    SynthesizeFn? synthesize,
+    AudioPlayer? player,
+    Future<Directory> Function()? cacheDir,
+  })  : _currentVoice = currentVoice,
+        _synthesize = synthesize ?? synthesizeWithGemini,
+        _player = player ?? AudioPlayer(),
+        _cacheDir = cacheDir ?? getApplicationSupportDirectory {
+    _stateSub = _player.playerStateStream.listen((state) {
+      final done = state.processingState == ProcessingState.completed;
+      if (done) {
+        unawaited(_player.stop());
+        _setSpeaking(false);
+      } else if (state.playing) {
+        _setSpeaking(true);
+      }
+    });
   }
 
-  final FlutterTts _tts;
-  final _isSpeakingController = StreamController<bool>.broadcast();
-  bool _configured = false;
+  final CoachVoice Function() _currentVoice;
+  final SynthesizeFn _synthesize;
+  final AudioPlayer _player;
+  final Future<Directory> Function() _cacheDir;
+  final _speakingController = StreamController<bool>.broadcast();
+  StreamSubscription<PlayerState>? _stateSub;
   bool _isSpeaking = false;
+  int _requestId = 0;
 
   @override
   bool get isSpeaking => _isSpeaking;
 
   @override
-  Stream<bool> get isSpeakingStream => _isSpeakingController.stream;
+  Stream<bool> get isSpeakingStream => _speakingController.stream;
 
-  void _setSpeaking(bool speaking) {
-    if (_isSpeaking == speaking) return;
-    _isSpeaking = speaking;
-    if (!_isSpeakingController.isClosed) {
-      _isSpeakingController.add(speaking);
-    }
-  }
-
-  Future<void> _ensureConfigured() async {
-    if (_configured) return;
-    await _tts.setLanguage(TtsService.languageCode);
-    await _tts.setSpeechRate(TtsService.speechRate);
-    _configured = true;
+  void _setSpeaking(bool value) {
+    if (_isSpeaking == value) return;
+    _isSpeaking = value;
+    if (!_speakingController.isClosed) _speakingController.add(value);
   }
 
   @override
   Future<void> speak(String text) async {
-    if (text.trim().isEmpty) return;
-    await _ensureConfigured();
-    await _tts.stop();
-    _setSpeaking(true);
-    await _tts.speak(text);
+    final clean = text.trim();
+    if (clean.isEmpty) return;
+    final myRequest = ++_requestId;
+    await _player.stop();
+    _setSpeaking(true); // also covers the time spent generating audio
+    try {
+      final voice = _currentVoice();
+      final file = await _cachedFile(clean, voice);
+      if (!await file.exists()) {
+        final bytes = await _synthesize(clean, voice);
+        await file.writeAsBytes(bytes, flush: true);
+      }
+      if (myRequest != _requestId) return; // stopped or replaced meanwhile
+      await _player.setFilePath(file.path);
+      await _player.play();
+    } catch (error, stackTrace) {
+      developer.log(
+        'AI voice failed',
+        name: 'GeminiTtsService',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      if (myRequest == _requestId) _setSpeaking(false);
+      throw const TtsException(
+        'Yapay zekâ sesi şu an hazırlanamadı. İnternet bağlantını kontrol edip tekrar dene.',
+      );
+    }
+  }
+
+  Future<File> _cachedFile(String text, CoachVoice voice) async {
+    final base = await _cacheDir();
+    final dir = Directory('${base.path}${Platform.pathSeparator}tts_cache');
+    if (!await dir.exists()) await dir.create(recursive: true);
+    final key = fnv1a64('${voice.name}|$text');
+    return File('${dir.path}${Platform.pathSeparator}$key.wav');
   }
 
   @override
   Future<void> stop() async {
-    await _tts.stop();
+    _requestId++;
+    await _player.stop();
     _setSpeaking(false);
   }
 
   @override
   Future<void> dispose() async {
-    try {
-      await _tts.stop();
-    } catch (_) {}
-    await _isSpeakingController.close();
+    await _stateSub?.cancel();
+    await _player.dispose();
+    await _speakingController.close();
   }
+}
+
+/// Stable 64-bit FNV-1a hash (hex) used as the cache file name.
+String fnv1a64(String input) {
+  var hash = BigInt.parse('cbf29ce484222325', radix: 16);
+  final prime = BigInt.parse('100000001b3', radix: 16);
+  final mask = (BigInt.one << 64) - BigInt.one;
+  for (final byte in utf8.encode(input)) {
+    hash = ((hash ^ BigInt.from(byte)) * prime) & mask;
+  }
+  return hash.toRadixString(16).padLeft(16, '0');
+}
+
+/// Calls the Gemini TTS model; returns WAV bytes (24 kHz, 16-bit, mono).
+Future<Uint8List> synthesizeWithGemini(String text, CoachVoice voice) async {
+  final model = FirebaseAI.googleAI().generativeModel(
+    model: AiConfig.ttsModel,
+    generationConfig: GenerationConfig(
+      responseModalities: [ResponseModalities.audio],
+      speechConfig: SpeechConfig(
+        voiceName: voice.geminiVoiceName,
+        languageCode: TtsService.languageCode,
+      ),
+    ),
+  );
+  final response = await model.generateContent([
+    Content.multi([
+      TextPart(
+        text,
+        speechMetadata: SpeechMetadata(
+          style: 'Deneyimli bir Türk haber spikeri gibi; net, doğal, '
+              'ölçülü bir tempoyla ve İstanbul Türkçesi diksiyonuyla',
+        ),
+      ),
+    ]),
+  ]);
+  for (final candidate in response.candidates) {
+    for (final part in candidate.content.parts) {
+      if (part is InlineDataPart && part.mimeType.startsWith('audio/')) {
+        return part.bytes;
+      }
+    }
+  }
+  throw const TtsException('Ses üretilemedi.');
 }
 
 // App-wide singleton: an autoDispose provider that is only `read` is
 // disposed immediately, which broke recording on device (issue #21).
 final ttsServiceProvider = Provider<TtsService>((ref) {
-  final service = FlutterTtsService();
+  final service = GeminiTtsService(
+    currentVoice: () => ref.read(coachVoiceProvider),
+  );
   ref.onDispose(() {
     unawaited(service.dispose());
   });

@@ -7,7 +7,10 @@ import 'package:firebase_ai/firebase_ai.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/models/curriculum.dart';
+import '../data/models/diagnosis_report.dart';
 import '../data/models/evaluation_result.dart';
+import '../data/models/news_script.dart';
+import '../data/models/training_plan.dart';
 import '../data/user_repository.dart';
 import 'ai_config.dart';
 import 'prompts.dart';
@@ -82,6 +85,140 @@ Schema buildEvaluationResultSchema() {
   );
 }
 
+/// Structured JSON schema matching `DiagnosisReport` (ARCHITECTURE §5).
+Schema buildDiagnosisReportSchema() {
+  return Schema.object(
+    properties: {
+      'headline': Schema.string(),
+      'summary': Schema.string(),
+      'defects': Schema.array(
+        items: Schema.object(
+          properties: {
+            'category': Schema.enumString(
+              enumValues: [
+                'telaffuz',
+                'vurgu',
+                'tonlama',
+                'durak',
+                'hiz',
+                'netlik',
+                'akicilik',
+                'ifade',
+              ],
+            ),
+            'title': Schema.string(),
+            'severity': Schema.enumString(
+              enumValues: ['yuksek', 'orta', 'dusuk'],
+            ),
+            'examples': Schema.array(items: Schema.string(), maxItems: 4),
+            'explanation': Schema.string(),
+            'drill': Schema.string(),
+          },
+        ),
+        maxItems: 8,
+      ),
+      'strengths': Schema.array(items: Schema.string(), maxItems: 3),
+      'gaps': Schema.array(items: Schema.string(), maxItems: 5),
+      'focusTags': Schema.array(items: Schema.string(), maxItems: 3),
+      'recommendedModuleIds': Schema.array(
+        items: Schema.string(),
+        maxItems: 6,
+      ),
+    },
+  );
+}
+
+/// Produces the Diksiyon Analizi report from the per-text evaluations.
+abstract class DiagnosisService {
+  Future<DiagnosisReport> diagnose({
+    required String uid,
+    required Map<String, EvaluationResult?> resultsByFormat,
+    required double average,
+    required String levelName,
+    required List<CurriculumModule> modules,
+  });
+}
+
+Schema buildTrainingPlanSchema() {
+  return Schema.object(
+    properties: {
+      'weeks': Schema.array(
+        items: Schema.object(
+          properties: {
+            'week': Schema.integer(minimum: 1, maximum: 4),
+            'theme': Schema.string(),
+            'goal': Schema.string(),
+            'moduleIds': Schema.array(items: Schema.string()),
+          },
+        ),
+        maxItems: 4,
+      ),
+      'weekGoal': Schema.string(),
+      'days': Schema.array(
+        items: Schema.object(
+          properties: {
+            'day': Schema.integer(minimum: 1, maximum: 7),
+            'title': Schema.string(),
+            'lessonIds': Schema.array(items: Schema.string()),
+            'exerciseIds': Schema.array(items: Schema.string()),
+            'minutes': Schema.integer(minimum: 5, maximum: 60),
+            'note': Schema.string(),
+          },
+        ),
+        maxItems: 7,
+      ),
+    },
+  );
+}
+
+/// Builds the personal ders programı from the latest report (issue #7).
+abstract class PlanService {
+  Future<TrainingPlan> buildPlan({
+    required String uid,
+    required int level,
+    required String levelName,
+    required DiagnosisReport? report,
+    required String recentSessions,
+    required int minutesPerDay,
+    required int weekNumber,
+    required List<ProgramWeek> existingWeeks,
+    required Curriculum curriculum,
+  });
+}
+
+Schema buildNewsScriptSchema() {
+  return Schema.object(
+    properties: {
+      'title': Schema.string(),
+      'category': Schema.string(),
+      'spot': Schema.string(),
+      'body': Schema.array(items: Schema.string(), maxItems: 4),
+      'wordCount': Schema.integer(),
+      'estimatedSeconds': Schema.integer(),
+      'pronunciationNotes': Schema.array(
+        items: Schema.object(
+          properties: {
+            'word': Schema.string(),
+            'note': Schema.string(),
+          },
+        ),
+        maxItems: 6,
+      ),
+    },
+  );
+}
+
+/// Writes fictional news texts for the Stüdyo teleprompter (issue #9).
+abstract class NewsService {
+  Future<NewsScript> newsScript({
+    required String uid,
+    required String category,
+    required String length,
+    required int level,
+    String? focus,
+  });
+}
+
 abstract class AiService {
   Future<EvaluationResult> evaluate({
     required String uid,
@@ -92,7 +229,8 @@ abstract class AiService {
   });
 }
 
-class FirebaseAiService implements AiService {
+class FirebaseAiService
+    implements AiService, DiagnosisService, PlanService, NewsService {
   FirebaseAiService({
     required this.promptLoader,
     required this.consumeQuota,
@@ -161,6 +299,127 @@ class FirebaseAiService implements AiService {
       content: content,
       schema: schema,
       parse: EvaluationResult.fromJson,
+    );
+  }
+
+  @override
+  Future<DiagnosisReport> diagnose({
+    required String uid,
+    required Map<String, EvaluationResult?> resultsByFormat,
+    required double average,
+    required String levelName,
+    required List<CurriculumModule> modules,
+  }) async {
+    final allowed = await _checkQuota(uid);
+    if (!allowed) {
+      throw const DailyLimitReachedException();
+    }
+
+    String compact(EvaluationResult? r) {
+      if (r == null) return 'Kayıt yok (atlandı).';
+      return jsonEncode({
+        'overall': r.overall,
+        'scores': r.scores.toJson(),
+        'wpm': r.wpm,
+        'transcript': r.transcript,
+        'issues': r.issues.map((i) => i.toJson()).toList(),
+        'summary': r.summary,
+      });
+    }
+
+    final prompt = await promptLoader.load('diagnosis', {
+      'anlati': compact(resultsByFormat['anlati']),
+      'haber': compact(resultsByFormat['haber']),
+      'tekerleme': compact(resultsByFormat['tekerleme']),
+      'average': average.toStringAsFixed(0),
+      'levelName': levelName,
+      'modules': modules
+          .map((m) => '- ${m.id}: ${m.title} — ${m.summary}')
+          .join('\n'),
+    });
+
+    final report = await _generateAndParseWithRetry<DiagnosisReport>(
+      content: [Content.text(prompt)],
+      schema: buildDiagnosisReportSchema(),
+      parse: DiagnosisReport.fromJson,
+    );
+    return report.withKnownModules(modules.map((m) => m.id).toSet());
+  }
+
+  @override
+  Future<TrainingPlan> buildPlan({
+    required String uid,
+    required int level,
+    required String levelName,
+    required DiagnosisReport? report,
+    required String recentSessions,
+    required int minutesPerDay,
+    required int weekNumber,
+    required List<ProgramWeek> existingWeeks,
+    required Curriculum curriculum,
+  }) async {
+    final allowed = await _checkQuota(uid);
+    if (!allowed) {
+      throw const DailyLimitReachedException();
+    }
+    final prompt = await promptLoader.load('plan', {
+      'level': level.toString(),
+      'levelName': levelName,
+      'report': report == null ? null : jsonEncode(report.toJson()),
+      'recentSessions': recentSessions,
+      'minutesPerDay': minutesPerDay.toString(),
+      'weekNumber': weekNumber.toString(),
+      'existingWeeks': existingWeeks.isEmpty
+          ? null
+          : jsonEncode(existingWeeks.map((w) => w.toJson()).toList()),
+      'catalog': curriculum.catalogForPrompt(),
+    });
+    final lessons = [for (final m in curriculum.modules) ...m.lessons];
+    final plan = await _generateAndParseWithRetry<TrainingPlan>(
+      content: [Content.text(prompt)],
+      schema: buildTrainingPlanSchema(),
+      parse: (json) => TrainingPlan.fromAiJson(
+        json,
+        knownModuleIds: curriculum.modules.map((m) => m.id).toSet(),
+        knownLessonIds: lessons.map((l) => l.id).toSet(),
+        knownExerciseIds: {
+          for (final l in lessons) ...l.exercises.map((e) => e.id),
+        },
+      ),
+    );
+    // Keep the original 4-week skeleton when extending an existing program.
+    if (existingWeeks.isNotEmpty) {
+      return TrainingPlan(
+        weeks: existingWeeks,
+        weekGoal: plan.weekGoal,
+        days: plan.days,
+      );
+    }
+    return plan;
+  }
+
+  @override
+  Future<NewsScript> newsScript({
+    required String uid,
+    required String category,
+    required String length,
+    required int level,
+    String? focus,
+  }) async {
+    final allowed = await _checkQuota(uid);
+    if (!allowed) {
+      throw const DailyLimitReachedException();
+    }
+    final prompt = await promptLoader.load('news_script', {
+      'category': category,
+      'length': length,
+      'level': level.toString(),
+      'focus': focus,
+    });
+    return _generateAndParseWithRetry<NewsScript>(
+      content: [Content.text(prompt)],
+      schema: buildNewsScriptSchema(),
+      parse: NewsScript.fromJson,
     );
   }
 
@@ -250,10 +509,26 @@ class FirebaseAiService implements AiService {
   }
 }
 
-final aiServiceProvider = Provider<AiService>((ref) {
+final _firebaseAiServiceProvider = Provider<FirebaseAiService>((ref) {
   final userRepository = ref.watch(userRepositoryProvider);
   return FirebaseAiService(
     promptLoader: ref.watch(promptLoaderProvider),
     consumeQuota: userRepository.consumeDailyAiQuota,
   );
+});
+
+final aiServiceProvider = Provider<AiService>((ref) {
+  return ref.watch(_firebaseAiServiceProvider);
+});
+
+final diagnosisServiceProvider = Provider<DiagnosisService>((ref) {
+  return ref.watch(_firebaseAiServiceProvider);
+});
+
+final planServiceProvider = Provider<PlanService>((ref) {
+  return ref.watch(_firebaseAiServiceProvider);
+});
+
+final newsServiceProvider = Provider<NewsService>((ref) {
+  return ref.watch(_firebaseAiServiceProvider);
 });

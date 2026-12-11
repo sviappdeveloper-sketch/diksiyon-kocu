@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../core/data/level_calculator.dart';
 import '../core/data/models/user_profile.dart';
 import '../core/data/user_repository.dart';
 import '../features/auth/auth_service.dart';
@@ -12,10 +11,13 @@ import '../features/lessons/lesson_screen.dart';
 import '../features/lessons/lessons_screen.dart';
 import '../features/lessons/module_lessons_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
-import '../features/onboarding/placement_result_screen.dart';
+import '../features/home/home_screen.dart';
+import '../features/onboarding/report_screen.dart';
 import '../features/onboarding/placement_test_screen.dart';
 import '../features/practice/exercise_screen.dart';
 import '../features/practice/feedback_screen.dart';
+import '../features/practice/practice_screen.dart';
+import '../features/studio/studio_screen.dart';
 
 class _RouterRefreshNotifier extends ChangeNotifier {
   void refresh() => notifyListeners();
@@ -55,7 +57,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final profile = profileState.value;
       final isOnOnboardingFlow = location == '/onboarding' ||
           location == '/placement' ||
-          location == '/placement/result';
+          location.startsWith('/rapor/');
 
       // A signed-in user without a profile document (first write failed or
       // not created yet) is treated as new: send them to onboarding (#21).
@@ -80,15 +82,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/placement',
         builder: (context, state) => const PlacementTestScreen(),
-        routes: [
-          GoRoute(
-            path: 'result',
-            builder: (context, state) {
-              final summary = state.extra! as PlacementSummary;
-              return PlacementResultScreen(summary: summary);
-            },
-          ),
-        ],
+      ),
+      GoRoute(
+        path: '/pratik',
+        builder: (context, state) {
+          final args = state.extra! as CustomPracticeArgs;
+          return PracticeScreen(title: args.title, exercise: args.exercise);
+        },
+      ),
+      GoRoute(
+        path: '/rapor/:id',
+        builder: (context, state) =>
+            ReportScreen(reportId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/exercise/:id',
@@ -114,7 +119,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/bugun',
                 builder: (context, state) =>
-                    const _TabPlaceholderScreen(title: 'Bugün'),
+                    const HomeScreen(),
               ),
             ],
           ),
@@ -147,7 +152,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/studyo',
                 builder: (context, state) =>
-                    const _TabPlaceholderScreen(title: 'Stüdyo'),
+                    const StudioScreen(),
               ),
             ],
           ),
@@ -156,7 +161,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/ilerleme',
                 builder: (context, state) =>
-                    const _TabPlaceholderScreen(title: 'İlerleme'),
+                    const _TabPlaceholderScreen(
+                  title: 'İlerleme',
+                  icon: Icons.insights_outlined,
+                  description:
+                      'Puan grafiklerin, en sık hata yaptığın kelimeler ve '
+                      'çalışma serin burada görünecek.',
+                ),
               ),
             ],
           ),
@@ -210,21 +221,52 @@ class _AppShell extends StatelessWidget {
 }
 
 class _TabPlaceholderScreen extends StatelessWidget {
-  const _TabPlaceholderScreen({required this.title});
+  const _TabPlaceholderScreen({
+    required this.title,
+    this.icon,
+    this.description,
+  });
 
   final String title;
+  final IconData? icon;
+  final String? description;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(title),
         actions: const [ProfileAvatarButton()],
       ),
       body: Center(
-        child: Text(
-          title,
-          style: Theme.of(context).textTheme.headlineMedium,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: description == null
+              ? Text(title, style: theme.textTheme.headlineMedium)
+              : Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          icon ?? Icons.construction,
+                          size: 56,
+                          color: theme.colorScheme.primary,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          description!,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyLarge,
+                        ),
+                        const SizedBox(height: 16),
+                        const Chip(label: Text('Yakında')),
+                      ],
+                    ),
+                  ),
+                ),
         ),
       ),
     );

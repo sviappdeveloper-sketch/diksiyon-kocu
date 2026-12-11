@@ -5,6 +5,8 @@ import '../../features/auth/auth_service.dart';
 import 'level_calculator.dart';
 import 'models/curriculum.dart';
 import 'models/evaluation_result.dart';
+import 'models/diagnosis_report.dart';
+import 'models/training_plan.dart';
 import 'models/user_profile.dart';
 
 /// Returns the current date in `Europe/Istanbul` (UTC+3, no DST) as `YYYY-MM-DD`.
@@ -68,6 +70,21 @@ final currentUserProfileProvider = StreamProvider<UserProfile?>((ref) {
   return ref.watch(userRepositoryProvider).watchUser(user.uid);
 });
 
+/// A saved Diksiyon Analizi report of the signed-in user.
+/// The signed-in user's current ders programı.
+final planProvider = StreamProvider<TrainingPlan?>((ref) {
+  final user = ref.watch(authStateProvider).value;
+  if (user == null) return Stream<TrainingPlan?>.value(null);
+  return ref.watch(userRepositoryProvider).watchPlan(user.uid);
+});
+
+final reportProvider =
+    StreamProvider.family<SavedReport?, String>((ref, reportId) {
+  final user = ref.watch(authStateProvider).value;
+  if (user == null) return Stream<SavedReport?>.value(null);
+  return ref.watch(userRepositoryProvider).watchReport(user.uid, reportId);
+});
+
 class UserRepository {
   UserRepository(this._firestore);
 
@@ -75,6 +92,83 @@ class UserRepository {
 
   DocumentReference<Map<String, dynamic>> _userDoc(String uid) {
     return _firestore.collection('users').doc(uid);
+  }
+
+  CollectionReference<Map<String, dynamic>> _reportsCol(String uid) {
+    return _userDoc(uid).collection('reports');
+  }
+
+  Stream<SavedReport?> watchReport(String uid, String reportId) {
+    return _reportsCol(uid).doc(reportId).snapshots().map((snapshot) {
+      final data = snapshot.data();
+      if (!snapshot.exists || data == null) return null;
+      final normalized = Map<String, dynamic>.from(data);
+      final created = normalized['createdAt'];
+      if (created is Timestamp) normalized['createdAt'] = created.toDate();
+      return SavedReport.fromJson(snapshot.id, normalized);
+    });
+  }
+
+  DocumentReference<Map<String, dynamic>> _planDoc(String uid) {
+    return _userDoc(uid).collection('plans').doc('current');
+  }
+
+  Stream<TrainingPlan?> watchPlan(String uid) {
+    return _planDoc(uid).snapshots().map((snapshot) {
+      final data = snapshot.data();
+      if (!snapshot.exists || data == null) return null;
+      return TrainingPlan.fromFirestore(data);
+    });
+  }
+
+  Future<TrainingPlan?> getPlan(String uid) async {
+    final snapshot = await _planDoc(uid).get();
+    final data = snapshot.data();
+    if (!snapshot.exists || data == null) return null;
+    return TrainingPlan.fromFirestore(data);
+  }
+
+  Future<void> savePlan(String uid, TrainingPlan plan) {
+    return _planDoc(uid).set({
+      ...plan.toFirestore(),
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// Ticks an exercise as done today in the current program (no-op if the
+  /// user has no program yet).
+  Future<void> markExerciseDone(String uid, String exerciseId, {DateTime? now}) async {
+    final today = istanbulDateString(now);
+    try {
+      await _planDoc(uid).update({
+        'done.$today': FieldValue.arrayUnion([exerciseId]),
+      });
+    } on FirebaseException catch (e) {
+      if (e.code != 'not-found') rethrow;
+    }
+  }
+
+  /// Compact text of the last 10 sessions for the plan prompt.
+  Future<String> recentSessionsSummary(String uid) async {
+    final snap = await _sessionsCol(uid)
+        .orderBy('createdAt', descending: true)
+        .limit(10)
+        .get();
+    if (snap.docs.isEmpty) return '-';
+    return snap.docs.map((doc) {
+      final d = doc.data();
+      final scores = d['scores'];
+      var weakest = '';
+      if (scores is Map) {
+        final entries = scores.entries
+            .where((e) => e.value is num)
+            .map((e) => MapEntry(e.key.toString(), (e.value as num).toInt()))
+            .toList()
+          ..sort((a, b) => a.value.compareTo(b.value));
+        weakest = entries.take(2).map((e) => '${e.key}=${e.value}').join(', ');
+      }
+      return '${d['exerciseId']}: ${d['overall']} ($weakest)';
+    }).join('\n');
   }
 
   CollectionReference<Map<String, dynamic>> _sessionsCol(String uid) {
@@ -262,6 +356,12 @@ class UserRepository {
         transaction.set(userRef, initial);
       }
     });
+
+    try {
+      await markExerciseDone(uid, exerciseId, now: now);
+    } catch (_) {
+      // Ticking the program must never fail the saved session.
+    }
   }
 
   /// Updates the user's daily practice target (`10 | 15 | 20 | 30`).
@@ -282,14 +382,18 @@ class UserRepository {
   /// Saves all placement test items as sessions and updates `level`,
   /// `levelScore`, `weaknesses`, `placementDone`, `streak`, and
   /// `lastPracticeDate` on `users/{uid}`.
-  Future<void> completePlacement({
+  /// Saves the Diksiyon Analizi: sessions, report document and user level.
+  /// Returns the new report id.
+  Future<String> completePlacement({
     required String uid,
     required List<({Exercise exercise, EvaluationResult? result})> items,
     required PlacementSummary summary,
+    DiagnosisReport? report,
     DateTime? now,
   }) async {
     final today = istanbulDateString(now);
     final userRef = _userDoc(uid);
+    final reportRef = _reportsCol(uid).doc();
 
     await _firestore.runTransaction((transaction) async {
       final snapshot = await transaction.get(userRef);
@@ -317,11 +421,31 @@ class UserRepository {
         );
       }
 
+      transaction.set(reportRef, {
+        'createdAt': FieldValue.serverTimestamp(),
+        'average': summary.levelScore,
+        'level': summary.level,
+        'scoreAverages': summary.scoreAverages,
+        if (report != null) 'report': report.toJson(),
+        'evaluations': [
+          for (final item in items)
+            {
+              'exerciseId': item.exercise.id,
+              'format': item.exercise.format,
+              'overall': item.result?.overall,
+              'summary': item.result?.summary,
+            },
+        ],
+      });
+
       final placementUpdate = <String, dynamic>{
         'level': summary.level,
         'levelScore': summary.levelScore,
-        'weaknesses': summary.weaknesses,
+        'weaknesses': (report != null && report.focusTags.isNotEmpty)
+            ? report.focusTags
+            : summary.weaknesses,
         'placementDone': true,
+        'lastReportId': reportRef.id,
         'streak': nextStreak,
         'lastPracticeDate': today,
         'lastLevelUpDate': today,
@@ -335,6 +459,7 @@ class UserRepository {
         transaction.set(userRef, initial);
       }
     });
+    return reportRef.id;
   }
 
   Future<UserProfile?> getUser(String uid) async {
