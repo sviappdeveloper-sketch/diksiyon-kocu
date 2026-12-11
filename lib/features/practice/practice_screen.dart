@@ -519,9 +519,17 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
                   style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
                 ),
                 const SizedBox(height: 16),
-                if (exercise.type == ExerciseType.read ||
-                    exercise.type == ExerciseType.news)
+                if (exercise.type == ExerciseType.read)
                   _ReadableTextCard(text: exercise.text ?? ''),
+                if (exercise.type == ExerciseType.news)
+                  TeleprompterCard(
+                    text: exercise.text ?? '',
+                    wordsPerMinute: exercise.targetWpm ?? 150,
+                    running: _isRecording,
+                    resetToken: _recordedPath == null && !_isRecording
+                        ? 0
+                        : 1,
+                  ),
                 if (exercise.type == ExerciseType.free)
                   _FreeTopicCard(
                     topic: exercise.text ?? '',
@@ -988,6 +996,147 @@ class _MicrophonePermissionView extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+
+/// Dark teleprompter that scrolls at the target speed while recording.
+class TeleprompterCard extends StatefulWidget {
+  const TeleprompterCard({
+    super.key,
+    required this.text,
+    required this.wordsPerMinute,
+    required this.running,
+    this.resetToken = 0,
+  });
+
+  final String text;
+  final int wordsPerMinute;
+  final bool running;
+
+  /// Changes back to 0 when a new take starts, scrolling to the top.
+  final int resetToken;
+
+  @override
+  State<TeleprompterCard> createState() => _TeleprompterCardState();
+}
+
+class _TeleprompterCardState extends State<TeleprompterCard> {
+  final _controller = ScrollController();
+  double _fontSize = 24;
+
+  int get _wordCount =>
+      widget.text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
+
+  @override
+  void didUpdateWidget(covariant TeleprompterCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.running && !oldWidget.running) {
+      _startScroll();
+    } else if (!widget.running && oldWidget.running) {
+      if (_controller.hasClients) {
+        _controller.jumpTo(_controller.offset);
+      }
+    }
+    if (widget.resetToken == 0 && oldWidget.resetToken != 0) {
+      if (_controller.hasClients) _controller.jumpTo(0);
+    }
+  }
+
+  void _startScroll() {
+    if (!_controller.hasClients) return;
+    _controller.jumpTo(0);
+    final max = _controller.position.maxScrollExtent;
+    if (max <= 0) return;
+    final wpm = widget.wordsPerMinute.clamp(80, 220);
+    final totalMs = (_wordCount / wpm * 60000).round();
+    // Start after a short lead-in so the first line can be read.
+    Future<void>.delayed(const Duration(milliseconds: 1200), () {
+      if (!mounted || !widget.running || !_controller.hasClients) return;
+      _controller.animateTo(
+        max,
+        duration: Duration(milliseconds: (totalMs * 0.85).round().clamp(1000, 600000)),
+        curve: Curves.linear,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final paragraphs = widget.text
+        .split('\n')
+        .map((p) => p.trim())
+        .where((p) => p.isNotEmpty)
+        .toList(growable: false);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          height: 300,
+          decoration: BoxDecoration(
+            color: const Color(0xFF0B1A2E),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Stack(
+            children: [
+              ListView(
+                controller: _controller,
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 200),
+                children: [
+                  for (final p in paragraphs)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 18),
+                      child: Text(
+                        p,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: _fontSize,
+                          height: 1.55,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              // Reading line marker.
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 70,
+                child: IgnorePointer(
+                  child: Container(
+                    height: 2,
+                    color: const Color(0x66F5C542),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Row(
+          children: [
+            const Icon(Icons.format_size, size: 18),
+            Expanded(
+              child: Slider(
+                value: _fontSize,
+                min: 18,
+                max: 34,
+                divisions: 8,
+                label: _fontSize.round().toString(),
+                onChanged: (v) => setState(() => _fontSize = v),
+              ),
+            ),
+            Text('${widget.wordsPerMinute} kelime/dk'),
+          ],
+        ),
+      ],
     );
   }
 }

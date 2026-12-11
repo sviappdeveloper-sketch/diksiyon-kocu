@@ -1,4 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:diksiyon_kocu/core/data/curriculum_repository.dart';
+import 'package:flutter/services.dart';
 
 import 'package:diksiyon_kocu/core/data/models/user_profile.dart';
 import 'package:diksiyon_kocu/core/data/user_repository.dart';
@@ -8,6 +13,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:diksiyon_kocu/features/onboarding/onboarding_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+class _MemoryAssetBundle extends CachingAssetBundle {
+  _MemoryAssetBundle(this._content);
+
+  final String _content;
+
+  @override
+  Future<ByteData> load(String key) {
+    final bytes = Uint8List.fromList(utf8.encode(_content));
+    return Future.value(ByteData.sublistView(bytes));
+  }
+
+  @override
+  Future<String> loadString(String key, {bool cache = true}) {
+    return Future.value(_content);
+  }
+}
+
+CurriculumRepository _testCurriculum() => CurriculumRepository(
+      bundle: _MemoryAssetBundle(
+        File(CurriculumRepository.assetPath).readAsStringSync(),
+      ),
+    );
 
 class _FakeAuthService implements AuthService {
   _FakeAuthService({AuthUser? initialUser, this.signInError})
@@ -60,6 +88,7 @@ void main() {
       ProviderScope(
         overrides: [
           authServiceProvider.overrideWithValue(fakeAuth),
+          curriculumRepositoryProvider.overrideWithValue(_testCurriculum()),
           currentUserProfileProvider.overrideWith(
             (ref) => Stream.value(null),
           ),
@@ -97,6 +126,7 @@ void main() {
       ProviderScope(
         overrides: [
           authServiceProvider.overrideWithValue(fakeAuth),
+          curriculumRepositoryProvider.overrideWithValue(_testCurriculum()),
           currentUserProfileProvider.overrideWith(
             (ref) => Stream.value(null),
           ),
@@ -130,6 +160,7 @@ void main() {
         ProviderScope(
           overrides: [
             authServiceProvider.overrideWithValue(fakeAuth),
+          curriculumRepositoryProvider.overrideWithValue(_testCurriculum()),
             currentUserProfileProvider.overrideWith(
               (ref) => Stream.value(
                 UserProfile.initial(uid: 'uid-1', placementDone: true),

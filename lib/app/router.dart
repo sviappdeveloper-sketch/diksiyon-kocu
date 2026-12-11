@@ -16,6 +16,8 @@ import '../features/onboarding/report_screen.dart';
 import '../features/onboarding/placement_test_screen.dart';
 import '../features/practice/exercise_screen.dart';
 import '../features/practice/feedback_screen.dart';
+import '../features/practice/practice_screen.dart';
+import '../features/studio/studio_screen.dart';
 
 class _RouterRefreshNotifier extends ChangeNotifier {
   void refresh() => notifyListeners();
@@ -82,6 +84,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const PlacementTestScreen(),
       ),
       GoRoute(
+        path: '/pratik',
+        builder: (context, state) {
+          final args = state.extra! as CustomPracticeArgs;
+          return PracticeScreen(title: args.title, exercise: args.exercise);
+        },
+      ),
+      GoRoute(
         path: '/rapor/:id',
         builder: (context, state) =>
             ReportScreen(reportId: state.pathParameters['id']!),
@@ -143,13 +152,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/studyo',
                 builder: (context, state) =>
-                    const _TabPlaceholderScreen(
-                  title: 'Stüdyo',
-                  icon: Icons.videocam_outlined,
-                  description:
-                      'Teleprompter ile haber sunumu ve yapay zekânın yazdığı '
-                      'haber metinleriyle kamera karşısında prova.',
-                ),
+                    const StudioScreen(),
               ),
             ],
           ),

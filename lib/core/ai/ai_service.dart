@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/models/curriculum.dart';
 import '../data/models/diagnosis_report.dart';
 import '../data/models/evaluation_result.dart';
+import '../data/models/news_script.dart';
 import '../data/models/training_plan.dart';
 import '../data/user_repository.dart';
 import 'ai_config.dart';
@@ -185,6 +186,39 @@ abstract class PlanService {
   });
 }
 
+Schema buildNewsScriptSchema() {
+  return Schema.object(
+    properties: {
+      'title': Schema.string(),
+      'category': Schema.string(),
+      'spot': Schema.string(),
+      'body': Schema.array(items: Schema.string(), maxItems: 4),
+      'wordCount': Schema.integer(),
+      'estimatedSeconds': Schema.integer(),
+      'pronunciationNotes': Schema.array(
+        items: Schema.object(
+          properties: {
+            'word': Schema.string(),
+            'note': Schema.string(),
+          },
+        ),
+        maxItems: 6,
+      ),
+    },
+  );
+}
+
+/// Writes fictional news texts for the Stüdyo teleprompter (issue #9).
+abstract class NewsService {
+  Future<NewsScript> newsScript({
+    required String uid,
+    required String category,
+    required String length,
+    required int level,
+    String? focus,
+  });
+}
+
 abstract class AiService {
   Future<EvaluationResult> evaluate({
     required String uid,
@@ -195,7 +229,8 @@ abstract class AiService {
   });
 }
 
-class FirebaseAiService implements AiService, DiagnosisService, PlanService {
+class FirebaseAiService
+    implements AiService, DiagnosisService, PlanService, NewsService {
   FirebaseAiService({
     required this.promptLoader,
     required this.consumeQuota,
@@ -363,6 +398,31 @@ class FirebaseAiService implements AiService, DiagnosisService, PlanService {
     return plan;
   }
 
+  @override
+  Future<NewsScript> newsScript({
+    required String uid,
+    required String category,
+    required String length,
+    required int level,
+    String? focus,
+  }) async {
+    final allowed = await _checkQuota(uid);
+    if (!allowed) {
+      throw const DailyLimitReachedException();
+    }
+    final prompt = await promptLoader.load('news_script', {
+      'category': category,
+      'length': length,
+      'level': level.toString(),
+      'focus': focus,
+    });
+    return _generateAndParseWithRetry<NewsScript>(
+      content: [Content.text(prompt)],
+      schema: buildNewsScriptSchema(),
+      parse: NewsScript.fromJson,
+    );
+  }
+
   Future<bool> _checkQuota(String uid) async {
     try {
       return await consumeQuota(uid, limit: AiConfig.dailyLimit);
@@ -466,5 +526,9 @@ final diagnosisServiceProvider = Provider<DiagnosisService>((ref) {
 });
 
 final planServiceProvider = Provider<PlanService>((ref) {
+  return ref.watch(_firebaseAiServiceProvider);
+});
+
+final newsServiceProvider = Provider<NewsService>((ref) {
   return ref.watch(_firebaseAiServiceProvider);
 });
