@@ -29,6 +29,7 @@ class ProfileAvatarButton extends ConsumerWidget {
   ) {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       builder: (sheetContext) {
         final theme = Theme.of(sheetContext);
         final displayName = (user?.displayName?.trim().isNotEmpty ?? false)
@@ -37,7 +38,7 @@ class ProfileAvatarButton extends ConsumerWidget {
         final email = user?.email;
 
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,

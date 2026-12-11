@@ -76,6 +76,8 @@ void main() {
     );
     expect(find.text('Google ile giriş yap'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Google ile giriş yap'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Google ile giriş yap'));
     await tester.pumpAndSettle();
 
@@ -104,6 +106,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Google ile giriş yap'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Google ile giriş yap'));
     await tester.pumpAndSettle();
 
