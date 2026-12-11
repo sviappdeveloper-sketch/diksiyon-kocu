@@ -1,6 +1,6 @@
 # CLAUDE.md — Diksiyon Koçu (devir notu)
 
-Claude mimar, Gemini (Antigravity) işçi. Kullanıcıyla Türkçe konuş; Gemini'ye giden her şey İngilizce.
+2026-12-11'den itibaren kodu Claude kendisi yazıyor (kullanıcı: "Antigravity'yi boşver, sen hallet"). Akış: claude/<konu> dalı → PR → Check iş akışı (analyze/test/build sonucunu PR yorumuna yazar) → squash merge → test-N APK'yı indirip kullanıcıya gönder. Kullanıcıyla Türkçe konuş.
 
 ## Uygulama
 - Ad: Diksiyon Koçu — paket `com.sviapp.diksiyonkocu`
@@ -29,7 +29,8 @@ Eski plan: 1 iskelet → 2 Firebase/giriş → 3 içerik ve Dersler sekmesi → 
 - 2026-12-11: Kullanıcının isteğiyle CI eklendi: main'e her push'ta `.github/workflows/test-apk.yml` debug APK derleyip `test-N` ön sürümü olarak yayınlar. Ortak test anahtarı `android/app/test-debug.keystore` (SHA-1 A0:28:E2:BE:…:CB:5A) depoda; Firebase'e kaydı #6'ya adım 0 olarak eklendi. Test-1 APK kullanıcıya gönderildi. APK indirme: releases/assets REST API (gh release download GraphQL'e takılıyor).
 - 2026-12-11: PR #20 (#6 onboarding + seviye testi + LevelCalculator; test anahtarı SHA'ları Firebase'e kaydedildi) birleştirildi. test-2 APK kullanıcıya gönderildi.
 - 2026-12-11: İlk cihaz testi (test-2): mikrofon çalışmadı (autoDispose provider sadece read ediliyor), Firestore production modunda kuralsız → onboarding görünmedi. Kullanıcı: uygulama kof; logo/giriş ekranı, ana menü, 3 metinle seviye analizi + kusur raporu + rapora göre ders programı istedi. Logo (assets/brand), 3 metinli placementTest, diagnosis.md, yeni plan.md, ARCHITECTURE 5b–5d eklendi; #21–#23 açıldı, #7 yeniden yazıldı.
+- 2026-12-11: PR #24 (#21 mikrofon: autoDispose servisler singleton yapıldı; firestore.rules eklendi) ve PR #26 birleştirildi: logo/ikon/splash/giriş ekranı, cihaz TTS'i kaldırıldı → Gemini TTS (gemini-3.8-flash-tts, Kadın=Kore, Erkek=Charon, cihazda önbellek), 3 metinli Diksiyon Analizi + AI kusur raporu (diagnosis.md), Bugün ana menü, rapordan 4 haftalık AI ders programı (plans/current, done.<tarih> işaretleri), Stüdyo (AI haber metni + akan teleprompter). test-5 gönderildi.
 
 ## Bekleyen işler
-- Sıradaki: #21. Her birleştirmeden sonra yeni test-N APK'yı indirip kullanıcıya gönder. Kullanıcı telefonda Google girişi + mikrofon kaydını denemeli (henüz cihaz testi yok).
-- firestore.rules canlıya alınmadan önce kullanıcıya sorulacak.
+- firestore.rules canlıda değil: kullanıcı Firebase konsolunda Firestore → Kurallar'a yapıştırıp Yayınla demeli (Claude'un Firebase erişimi yok). Bu olmadan profil/rapor/program kaydedilmez.
+- Sıradaki: #8 İlerleme, #10 İfade Düzeltici, #11 App Check. Kamera önizlemesi Stüdyo'da henüz yok.
