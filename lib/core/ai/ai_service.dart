@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:io';
@@ -287,7 +288,7 @@ class FirebaseAiService
       );
       try {
         final response = await _withNetworkRetry(
-          () => model.generateContent(content),
+          () => model.generateContent(content).timeout(AiConfig.requestTimeout),
         );
         return response.text;
       } on FirebaseAIException catch (e) {
@@ -296,7 +297,10 @@ class FirebaseAiService
           'Model $modelName failed: ${e.message}',
           name: 'FirebaseAiService',
         );
-        if (!_isModelUnavailable(e.message)) rethrow;
+        if (!AiConfig.shouldTryNextModel(e.message)) rethrow;
+      } on TimeoutException catch (e) {
+        lastError = e;
+        developer.log('Model $modelName timed out', name: 'FirebaseAiService');
       }
     }
     throw lastError ?? const AiException('Model bulunamadı.');
@@ -332,14 +336,6 @@ class FirebaseAiService
                 text.contains('timed out')) ||
         text.contains('connection abort') ||
         text.contains('connection reset');
-  }
-
-  static bool _isModelUnavailable(String message) {
-    final m = message.toLowerCase();
-    return m.contains('not found') ||
-        m.contains('not supported') ||
-        m.contains('is not available') ||
-        m.contains('404');
   }
 
   static String _technical(Object e) {
