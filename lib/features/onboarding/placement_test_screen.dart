@@ -8,8 +8,6 @@ import '../../core/ai/ai_service.dart';
 import '../../core/data/curriculum_repository.dart';
 import '../../core/data/level_calculator.dart';
 import '../../core/data/models/curriculum.dart';
-import '../../core/data/models/diagnosis_report.dart';
-import '../../core/data/models/evaluation_result.dart';
 import '../../core/data/user_repository.dart';
 import '../auth/auth_service.dart';
 import '../practice/practice_screen.dart';
@@ -29,22 +27,25 @@ class _PlacementTestScreenState extends ConsumerState<PlacementTestScreen> {
   int _currentIndex = 0;
   bool _isFinalizing = false;
   String? _finalError;
-  EvaluationResult? _lastResult;
-  final List<({Exercise exercise, EvaluationResult? result})> _completedItems =
-      [];
+
+  /// Recording path per text; null when the text was skipped. Nothing is
+  /// sent to the AI until all three are done, then one call scores them
+  /// all and writes the report.
+  final List<({Exercise exercise, String? path})> _recordings = [];
+
+  /// Kept after a successful AI call, so a failed save is retried without
+  /// spending another AI request.
+  PlacementAnalysis? _analysis;
 
   Future<void> _onStepDone({
     required List<Exercise> items,
-    required EvaluationResult? result,
+    required String? path,
   }) async {
     if (_isFinalizing) return;
-    _completedItems.add((exercise: items[_currentIndex], result: result));
+    _recordings.add((exercise: items[_currentIndex], path: path));
 
     if (_currentIndex + 1 < items.length) {
-      setState(() {
-        _lastResult = result;
-        _currentIndex += 1;
-      });
+      setState(() => _currentIndex += 1);
       return;
     }
     await _finish(items);
@@ -56,60 +57,69 @@ class _PlacementTestScreenState extends ConsumerState<PlacementTestScreen> {
       _finalError = null;
     });
 
+    final user = ref.read(authStateProvider).value;
+    if (user == null) return;
+    final curriculum = await ref.read(curriculumProvider.future);
     final quiz =
         ref.read(levelQuizResultProvider) ??
         ref.read(currentUserProfileProvider).value?.levelQuiz;
-    final summary = LevelCalculator.blendWithQuiz(
-      LevelCalculator.summarizePlacement(
-        _completedItems.map((entry) => entry.result).toList(growable: false),
-      ),
-      itemCount: _completedItems.length,
-      quizScore: quiz?.score,
-      quizWeaknesses: quiz?.weaknesses ?? const [],
-    );
-    final curriculum = await ref.read(curriculumProvider.future);
-    final levelName = curriculum.levels
-        .firstWhere(
-          (l) => l.id == summary.level,
-          orElse: () => curriculum.levels.first,
-        )
-        .name;
 
-    final user = ref.read(authStateProvider).value;
-    if (user == null) return;
-
-    DiagnosisReport? report;
-    final hasAnyResult = _completedItems.any((e) => e.result != null);
-    if (hasAnyResult) {
+    final anyRecorded = _recordings.any((r) => r.path != null);
+    if (anyRecorded && _analysis == null) {
       try {
-        report = await ref
+        final readBytes = ref.read(readAudioBytesProvider);
+        _analysis = await ref
             .read(diagnosisServiceProvider)
-            .diagnose(
+            .analyzePlacement(
               uid: user.uid,
-              resultsByFormat: {
-                for (final e in _completedItems)
-                  (e.exercise.format ?? e.exercise.id): e.result,
-              },
-              average: summary.levelScore,
-              levelName: levelName,
+              recordings: [
+                for (final r in _recordings)
+                  PlacementRecording(
+                    exercise: r.exercise,
+                    audio: r.path == null ? null : await readBytes(r.path!),
+                  ),
+              ],
+              level: ref.read(currentUserProfileProvider).value?.level ?? 1,
               modules: curriculum.modules,
             );
       } catch (error, stackTrace) {
         developer.log(
-          'Diagnosis failed; saving scores without AI report',
+          'Placement analysis failed',
           name: 'PlacementTestScreen',
           error: error,
           stackTrace: stackTrace,
         );
+        if (!mounted) return;
+        setState(() {
+          _finalError = error is AiException
+              ? error.message
+              : 'Kayıtların değerlendirilemedi. İnternet bağlantını kontrol '
+                    'edip tekrar dene.';
+        });
+        return;
       }
     }
+
+    final analysis = _analysis;
+    final completed = [
+      for (final r in _recordings)
+        (exercise: r.exercise, result: analysis?.results[r.exercise.id]),
+    ];
+    final summary = LevelCalculator.blendWithQuiz(
+      LevelCalculator.summarizePlacement(
+        completed.map((entry) => entry.result).toList(growable: false),
+      ),
+      itemCount: completed.length,
+      quizScore: quiz?.score,
+      quizWeaknesses: quiz?.weaknesses ?? const [],
+    );
 
     try {
       final reportId = await ref.read(completePlacementProvider)(
         uid: user.uid,
-        items: List.unmodifiable(_completedItems),
+        items: List.unmodifiable(completed),
         summary: summary,
-        report: report,
+        report: analysis?.report,
       );
       if (!mounted) return;
       context.go('/rapor/$reportId');
@@ -171,9 +181,13 @@ class _PlacementTestScreenState extends ConsumerState<PlacementTestScreen> {
                         children: [
                           CircularProgressIndicator(),
                           SizedBox(height: 16),
-                          Text('Raporun hazırlanıyor…'),
+                          Text('Koçun kayıtlarını dinliyor…'),
                           SizedBox(height: 4),
-                          Text('Üç kaydın birlikte inceleniyor.'),
+                          Text(
+                            'Üç kaydın tek seferde puanlanıp raporun '
+                            'hazırlanıyor.',
+                            textAlign: TextAlign.center,
+                          ),
                         ],
                       )
                     : Column(
@@ -202,7 +216,7 @@ class _PlacementTestScreenState extends ConsumerState<PlacementTestScreen> {
             title: Text('Diksiyon Analizi ($stepLabel)'),
             actions: [
               TextButton(
-                onPressed: () => _onStepDone(items: items, result: null),
+                onPressed: () => _onStepDone(items: items, path: null),
                 child: const Text('Atla'),
               ),
             ],
@@ -213,8 +227,10 @@ class _PlacementTestScreenState extends ConsumerState<PlacementTestScreen> {
           ),
           body: Column(
             children: [
-              if (_lastResult != null)
-                _PreviousResultBanner(result: _lastResult!),
+              if (_currentIndex > 0)
+                _PreviousStepBanner(
+                  recorded: _recordings.last.path != null,
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                 child: Align(
@@ -233,8 +249,8 @@ class _PlacementTestScreenState extends ConsumerState<PlacementTestScreen> {
                   exercise: exercise,
                   lessonId: 'placement',
                   showAppBar: false,
-                  onEvaluationComplete: (result) =>
-                      _onStepDone(items: items, result: result),
+                  onRecordingReady: (path, _) =>
+                      _onStepDone(items: items, path: path),
                 ),
               ),
             ],
@@ -268,10 +284,10 @@ class _IntroView extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Üç farklı metni sesli okuyacaksın. Yapay zekâ her kaydı dinleyip '
-              'telaffuz, vurgu, tonlama, durak, hız, netlik ve akıcılığını '
-              'puanlayacak; sonunda kusurlarını ve eksiklerini gösteren bir '
-              'rapor hazırlayacak.',
+              'Üç farklı metni sesli okuyacaksın. Kayıtlar telefonunda alınır; '
+              'üçü bitince yapay zekâ hepsini birlikte dinleyip telaffuz, '
+              'vurgu, tonlama, durak, hız, netlik ve akıcılığını puanlar ve '
+              'kusurlarını gösteren raporunu hazırlar.',
               style: theme.textTheme.bodyLarge,
             ),
             const SizedBox(height: 20),
@@ -322,15 +338,14 @@ class _IntroView extends StatelessWidget {
   };
 }
 
-class _PreviousResultBanner extends StatelessWidget {
-  const _PreviousResultBanner({required this.result});
+class _PreviousStepBanner extends StatelessWidget {
+  const _PreviousStepBanner({required this.recorded});
 
-  final EvaluationResult result;
+  final bool recorded;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final issues = result.issues.take(2).map((i) => i.word).join(', ');
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -340,8 +355,9 @@ class _PreviousResultBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
-        'Önceki metin: ${result.overall}/100'
-        '${issues.isEmpty ? '' : ' · Dikkat: $issues'}',
+        recorded
+            ? 'Önceki kayıt alındı. Hepsini sonunda birlikte dinleyeceğim.'
+            : 'Önceki metni atladın.',
         style: theme.textTheme.bodyMedium?.copyWith(
           color: theme.colorScheme.onSecondaryContainer,
         ),

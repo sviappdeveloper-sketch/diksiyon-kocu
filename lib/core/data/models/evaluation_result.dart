@@ -202,6 +202,17 @@ class EvaluationResult {
     );
   }
 
+  EvaluationResult copyWith({int? wpm}) => EvaluationResult(
+        transcript: transcript,
+        overall: overall,
+        scores: scores,
+        wpm: wpm ?? this.wpm,
+        issues: issues,
+        strengths: strengths,
+        nextSteps: nextSteps,
+        summary: summary,
+      );
+
   Map<String, dynamic> toJson() => {
         'transcript': transcript,
         'overall': overall,

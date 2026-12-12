@@ -78,6 +78,7 @@ flutter:
     - assets/prompts/
     - assets/brand/
     - assets/audio/seviye/
+    - assets/audio/tts/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

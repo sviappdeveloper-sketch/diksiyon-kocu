@@ -35,5 +35,7 @@ Eski plan: 1 iskelet → 2 Firebase/giriş → 3 içerik ve Dersler sekmesi → 
 
 - 2026-12-12: Açılış (SVI App efektli splash), Ana menü (Gezinmek istiyorum turu, Apple [yalnız iOS]/Google/e-posta üyelik), Seviye Belirleme (10 soru + 3 tek seferlik dinleme; skor sesli analizle %25 harmanlanır, tüm metinler atlanırsa tek başına belirler), hesabı sil, gizlilik/koşullar, AI onayı, mağaza düzeltmeleri. Mağaza yapılacakları: docs/MAGAZA-KONTROL.md. Dinleme kayıtları gelene kadar Gemini TTS okur.
 
+- 2026-12-13: Kota tasarrufu (claude/project-thread-jqlnju): Diksiyon Analizi 3 kayıt + rapor tek AI çağrısı (placement_analysis.md; önce 4 çağrı); kayıtlar cihazda ölçülür (lib/core/audio/speech_metrics.dart: süre, durak, hız; baş/son sessizlik kırpılır, uzun duraklar 1,2 sn'ye kısalır; sessiz kayıt AI'ya gitmez). Gemini TTS ücretsiz katmanı PROJE başına günde 10 istek (tüm kullanıcılar) → sabit metinlerin sesi tool/generate_speech.py ile assets/audio/tts/'e gömülür; uygulama önce paketi dener.
+
 ## Bekleyen işler
 - Sıradaki: #8 İlerleme, #11 App Check. Kamera önizlemesi Stüdyo'da henüz yok.
