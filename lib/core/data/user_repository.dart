@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/auth/auth_service.dart';
+import '../../features/onboarding/level_quiz.dart';
 import 'level_calculator.dart';
 import 'models/curriculum.dart';
 import 'models/evaluation_result.dart';
@@ -48,9 +49,12 @@ int computeNextStreak({
   final todayDate = DateTime.tryParse(today);
   final lastDate = DateTime.tryParse(lastPracticeDate);
   if (todayDate != null && lastDate != null) {
-    final diffDays = DateTime.utc(todayDate.year, todayDate.month, todayDate.day)
-        .difference(DateTime.utc(lastDate.year, lastDate.month, lastDate.day))
-        .inDays;
+    final diffDays =
+        DateTime.utc(todayDate.year, todayDate.month, todayDate.day)
+            .difference(
+              DateTime.utc(lastDate.year, lastDate.month, lastDate.day),
+            )
+            .inDays;
     if (diffDays == 1) {
       return currentStreak + 1;
     }
@@ -78,8 +82,10 @@ final planProvider = StreamProvider<TrainingPlan?>((ref) {
   return ref.watch(userRepositoryProvider).watchPlan(user.uid);
 });
 
-final reportProvider =
-    StreamProvider.family<SavedReport?, String>((ref, reportId) {
+final reportProvider = StreamProvider.family<SavedReport?, String>((
+  ref,
+  reportId,
+) {
   final user = ref.watch(authStateProvider).value;
   if (user == null) return Stream<SavedReport?>.value(null);
   return ref.watch(userRepositoryProvider).watchReport(user.uid, reportId);
@@ -129,15 +135,18 @@ class UserRepository {
   }
 
   Future<void> savePlan(String uid, TrainingPlan plan) {
-    return _planDoc(uid).set({
-      ...plan.toFirestore(),
-      'createdAt': FieldValue.serverTimestamp(),
-    });
+    return _planDoc(
+      uid,
+    ).set({...plan.toFirestore(), 'createdAt': FieldValue.serverTimestamp()});
   }
 
   /// Ticks an exercise as done today in the current program (no-op if the
   /// user has no program yet).
-  Future<void> markExerciseDone(String uid, String exerciseId, {DateTime? now}) async {
+  Future<void> markExerciseDone(
+    String uid,
+    String exerciseId, {
+    DateTime? now,
+  }) async {
     final today = istanbulDateString(now);
     try {
       await _planDoc(uid).update({
@@ -155,20 +164,29 @@ class UserRepository {
         .limit(10)
         .get();
     if (snap.docs.isEmpty) return '-';
-    return snap.docs.map((doc) {
-      final d = doc.data();
-      final scores = d['scores'];
-      var weakest = '';
-      if (scores is Map) {
-        final entries = scores.entries
-            .where((e) => e.value is num)
-            .map((e) => MapEntry(e.key.toString(), (e.value as num).toInt()))
-            .toList()
-          ..sort((a, b) => a.value.compareTo(b.value));
-        weakest = entries.take(2).map((e) => '${e.key}=${e.value}').join(', ');
-      }
-      return '${d['exerciseId']}: ${d['overall']} ($weakest)';
-    }).join('\n');
+    return snap.docs
+        .map((doc) {
+          final d = doc.data();
+          final scores = d['scores'];
+          var weakest = '';
+          if (scores is Map) {
+            final entries =
+                scores.entries
+                    .where((e) => e.value is num)
+                    .map(
+                      (e) =>
+                          MapEntry(e.key.toString(), (e.value as num).toInt()),
+                    )
+                    .toList()
+                  ..sort((a, b) => a.value.compareTo(b.value));
+            weakest = entries
+                .take(2)
+                .map((e) => '${e.key}=${e.value}')
+                .join(', ');
+          }
+          return '${d['exerciseId']}: ${d['overall']} ($weakest)';
+        })
+        .join('\n');
   }
 
   CollectionReference<Map<String, dynamic>> _sessionsCol(String uid) {
@@ -257,8 +275,9 @@ class UserRepository {
       final snapshot = await transaction.get(docRef);
       final data = snapshot.data();
       final rawDailyAi = data?['dailyAi'];
-      final currentDate =
-          rawDailyAi is Map ? (rawDailyAi['date'] as String? ?? '') : '';
+      final currentDate = rawDailyAi is Map
+          ? (rawDailyAi['date'] as String? ?? '')
+          : '';
       final currentCount = rawDailyAi is Map
           ? ((rawDailyAi['count'] as num?)?.toInt() ?? 0)
           : 0;
@@ -460,6 +479,51 @@ class UserRepository {
       }
     });
     return reportRef.id;
+  }
+
+  /// Stores the Seviye Belirleme result on `users/{uid}.levelQuiz`.
+  Future<void> saveLevelQuiz(String uid, LevelQuizResult result) async {
+    await _userDoc(uid).set({
+      'levelQuiz': {
+        ...result.toJson(),
+        'completedAt': FieldValue.serverTimestamp(),
+      },
+      if (result.goal != null) 'goal': result.goal,
+    }, SetOptions(merge: true));
+  }
+
+  /// Records that the user accepted sending recordings to the AI coach.
+  Future<void> saveAiConsent(String uid) async {
+    await _userDoc(uid).set({
+      'aiConsentAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  /// Subcollections under `users/{uid}`; all are removed on account
+  /// deletion.
+  static const List<String> userSubcollections = [
+    'sessions',
+    'reports',
+    'plans',
+  ];
+
+  /// Permanently deletes every document of the user (account deletion,
+  /// App Store 5.1.1(v) / Google Play account deletion policy).
+  Future<void> deleteAllUserData(String uid) async {
+    for (final name in userSubcollections) {
+      final col = _userDoc(uid).collection(name);
+      while (true) {
+        final page = await col.limit(300).get();
+        if (page.docs.isEmpty) break;
+        final batch = _firestore.batch();
+        for (final doc in page.docs) {
+          batch.delete(doc.reference);
+        }
+        await batch.commit();
+        if (page.docs.length < 300) break;
+      }
+    }
+    await _userDoc(uid).delete();
   }
 
   Future<UserProfile?> getUser(String uid) async {

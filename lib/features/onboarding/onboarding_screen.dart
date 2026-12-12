@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/audio/recorder_service.dart';
 import '../auth/auth_service.dart';
+import '../auth/profile_avatar_button.dart';
 import 'onboarding_providers.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -24,6 +25,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   int _selectedMinutes = 15;
   bool _isSaving = false;
   MicrophonePermissionState? _micState;
+  bool _aiConsent = false;
 
   @override
   void dispose() {
@@ -32,8 +34,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   Future<void> _requestMicPermission() async {
-    final result =
-        await ref.read(microphonePermissionProvider).requestPermission();
+    final result = await ref
+        .read(microphonePermissionProvider)
+        .requestPermission();
     if (!mounted) return;
     setState(() {
       _micState = result;
@@ -62,6 +65,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final user = ref.read(authStateProvider).value;
     if (user != null) {
       try {
+        await ref.read(saveAiConsentProvider)(user.uid);
+      } catch (error, stackTrace) {
+        developer.log(
+          'Failed to save AI consent during onboarding',
+          name: 'OnboardingScreen',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      }
+      try {
         await ref.read(saveMinutesPerDayProvider)(user.uid, _selectedMinutes);
       } catch (error, stackTrace) {
         developer.log(
@@ -77,7 +90,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     setState(() {
       _isSaving = false;
     });
-    context.go('/placement');
+    context.go('/seviye-testi');
   }
 
   @override
@@ -94,11 +107,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Spacer(),
-                Icon(
-                  Icons.schedule,
-                  size: 64,
-                  color: colorScheme.primary,
-                ),
+                Icon(Icons.schedule, size: 64, color: colorScheme.primary),
                 const SizedBox(height: 20),
                 Text(
                   'Günde ne kadar çalışabilirsin?',
@@ -146,7 +155,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.arrow_forward),
-                  label: const Text('Analize geç'),
+                  label: const Text('Seviye testine geç'),
                 ),
               ],
             ),
@@ -159,6 +168,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            const Align(
+              alignment: Alignment.centerRight,
+              child: ProfileAvatarButton(),
+            ),
             Expanded(
               child: PageView(
                 controller: _pageController,
@@ -171,20 +184,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   const _OnboardingPage(
                     icon: Icons.record_voice_over,
                     title: 'Diksiyon Koçu\'na Hoş Geldin',
-                    description:
-                        'Sesini bir haber spikeri gibi kullanmayı öğren. Yapay zekâ koçun telaffuz, vurgu, tonlama ve hızını dinleyip sana özel geri bildirim verir.',
+                    description: 'Sesini bir haber spikeri gibi kullanmayı öğren. Yapay zekâ koçun telaffuz, vurgu, tonlama ve hızını dinleyip sana özel geri bildirim verir.',
                   ),
                   const _OnboardingPage(
                     icon: Icons.headphones,
                     title: 'En İyi Sonuç İçin',
-                    description:
-                        'Sessiz bir ortam ve kulaklık önerilir.\n\nBöylece sesindeki ince vurgular ve telaffuz ayrıntıları çok daha net değerlendirilir.',
+                    description: 'Sessiz bir ortam ve kulaklık önerilir.\n\nBöylece sesindeki ince vurgular ve telaffuz ayrıntıları çok daha net değerlendirilir.',
                   ),
                   _OnboardingPage(
                     icon: Icons.mic,
                     title: 'Mikrofon İzni',
-                    description:
-                        'Alıştırmalarda sesini kaydedip değerlendirebilmek için mikrofon iznine ihtiyacımız var. Ses kayıtların yalnızca cihazında saklanır.',
+                    description: 'Alıştırmalarda sesini kaydedip değerlendirebilmek için mikrofon iznine ihtiyacımız var. Kayıtların cihazında saklanır; yalnızca puanlanırken yapay zekâya gönderilir.',
                     extra: Column(
                       children: [
                         const SizedBox(height: 20),
@@ -199,6 +209,28 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             _micState == MicrophonePermissionState.granted
                                 ? 'Mikrofon izni verildi'
                                 : 'Mikrofon izni ver',
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        CheckboxListTile(
+                          value: _aiConsent,
+                          onChanged: (v) =>
+                              setState(() => _aiConsent = v ?? false),
+                          controlAffinity: ListTileControlAffinity.leading,
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text(
+                            'Değerlendirme için kayıtlarımın yapay zekâ '
+                            'hizmeti Google Gemini\'ye gönderilmesini kabul '
+                            'ediyorum.',
+                          ),
+                          subtitle: GestureDetector(
+                            onTap: () => context.push('/yasal/gizlilik'),
+                            child: const Text(
+                              'Gizlilik Politikası',
+                              style: TextStyle(
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
                           ),
                         ),
                         if (_micState != null &&
@@ -243,7 +275,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ),
                   const SizedBox(height: 20),
                   FilledButton(
-                    onPressed: _nextPage,
+                    onPressed: _pageIndex == 2 && !_aiConsent
+                        ? null
+                        : _nextPage,
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(52),
                     ),
@@ -277,43 +311,50 @@ class _OnboardingPage extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Padding(
-      padding: const EdgeInsets.all(28),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 96,
-            height: 96,
-            decoration: BoxDecoration(
-              color: colorScheme.primaryContainer,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              icon,
-              size: 48,
-              color: colorScheme.onPrimaryContainer,
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        padding: const EdgeInsets.all(28),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: (constraints.maxHeight - 56).clamp(0, double.infinity),
           ),
-          const SizedBox(height: 28),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 96,
+                height: 96,
+                decoration: BoxDecoration(
+                  color: colorScheme.primaryContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  icon,
+                  size: 48,
+                  color: colorScheme.onPrimaryContainer,
+                ),
+              ),
+              const SizedBox(height: 28),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                description,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  height: 1.55,
+                ),
+              ),
+              ?extra,
+            ],
           ),
-          const SizedBox(height: 14),
-          Text(
-            description,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-              height: 1.55,
-            ),
-          ),
-          ?extra,
-        ],
+        ),
       ),
     );
   }

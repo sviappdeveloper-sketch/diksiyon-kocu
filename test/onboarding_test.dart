@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:diksiyon_kocu/core/audio/listening_audio.dart';
 import 'package:diksiyon_kocu/core/audio/player_service.dart';
 import 'package:diksiyon_kocu/core/audio/recorder_service.dart';
 import 'package:diksiyon_kocu/core/audio/tts_service.dart';
@@ -13,6 +14,7 @@ import 'package:diksiyon_kocu/core/data/models/evaluation_result.dart';
 import 'package:diksiyon_kocu/core/data/models/user_profile.dart';
 import 'package:diksiyon_kocu/core/data/user_repository.dart';
 import 'package:diksiyon_kocu/features/auth/auth_service.dart';
+import 'package:diksiyon_kocu/features/onboarding/level_quiz.dart';
 import 'package:diksiyon_kocu/features/onboarding/onboarding_providers.dart';
 import 'package:diksiyon_kocu/main.dart';
 import 'package:flutter/services.dart';
@@ -44,18 +46,30 @@ class _SignedInAuth implements AuthService {
 
   @override
   Stream<AuthUser?> authStateChanges() => Stream.value(
-        const AuthUser(
-          uid: 'new-user',
-          displayName: 'Yeni Spiker',
-          email: 'yeni@sviapp.com',
-        ),
-      );
+    const AuthUser(
+      uid: 'new-user',
+      displayName: 'Yeni Spiker',
+      email: 'yeni@sviapp.com',
+    ),
+  );
 
   @override
   Future<AuthUser?> signInWithGoogle() async => null;
 
   @override
   Future<void> signOut() async {}
+}
+
+class _FakeListeningAudio implements ListeningAudio {
+  final played = <String?>[];
+
+  @override
+  Future<void> play({required String? asset, required String text}) async {
+    played.add(asset);
+  }
+
+  @override
+  Future<void> stop() async {}
 }
 
 void main() {
@@ -75,6 +89,9 @@ void main() {
       addTearDown(profileCtrl.close);
 
       int? savedMinutes;
+      LevelQuizResult? savedQuiz;
+      var consentSaved = false;
+      final listening = _FakeListeningAudio();
       PlacementSummary? savedSummary;
       int savedItemCount = 0;
 
@@ -91,13 +108,20 @@ void main() {
             playerServiceProvider.overrideWithValue(player),
             ttsServiceProvider.overrideWithValue(tts),
             microphonePermissionProvider.overrideWithValue(permission),
+            listeningAudioProvider.overrideWithValue(listening),
+            saveAiConsentProvider.overrideWithValue((uid) async {
+              consentSaved = true;
+            }),
+            saveLevelQuizProvider.overrideWithValue((uid, result) async {
+              savedQuiz = result;
+            }),
             saveMinutesPerDayProvider.overrideWithValue((uid, minutes) async {
               savedMinutes = minutes;
             }),
             completePlacementProvider.overrideWithValue(({
               required String uid,
               required List<({Exercise exercise, EvaluationResult? result})>
-                  items,
+              items,
               required PlacementSummary summary,
               DiagnosisReport? report,
             }) async {
@@ -156,17 +180,61 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Mikrofon izni verildi'), findsOneWidget);
 
-      await tester.tap(find.text('Devam'));
+      // AI consent is required before continuing.
+      final devam = find.widgetWithText(FilledButton, 'Devam');
+      expect(tester.widget<FilledButton>(devam).onPressed, isNull);
+      await tester.ensureVisible(find.byType(CheckboxListTile));
+      await tester.tap(find.byType(CheckboxListTile));
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(devam).onPressed, isNotNull);
+
+      await tester.tap(devam);
       await tester.pumpAndSettle();
 
       // Daily time selection.
       expect(find.text('Günde ne kadar çalışabilirsin?'), findsOneWidget);
       await tester.tap(find.text('20 dk'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Analize geç'));
+      await tester.tap(find.text('Seviye testine geç'));
       await tester.pumpAndSettle();
 
       expect(savedMinutes, 20);
+      expect(consentSaved, isTrue);
+
+      // Seviye Belirleme: 10 questions + 3 one-time listenings.
+      await tester.tap(find.text('Teste başla'));
+      await tester.pumpAndSettle();
+      final total = LevelQuiz.questions.length;
+      expect(total, 13);
+      for (var i = 0; i < total; i++) {
+        final q = LevelQuiz.questions[i];
+        expect(find.text('Seviye Belirleme (${i + 1}/$total)'), findsOneWidget);
+        if (q.kind == QuizKind.listening) {
+          // Options are hidden until the clip has been heard.
+          expect(find.text(q.options.first.text), findsNothing);
+          await tester.tap(find.text('Dinle (yalnızca 1 kez)'));
+          await tester.pumpAndSettle();
+          expect(find.text('Dinlendi'), findsOneWidget);
+          final replay = find.widgetWithText(FilledButton, 'Dinlendi');
+          expect(tester.widget<FilledButton>(replay).onPressed, isNull);
+        }
+        await tester.ensureVisible(find.text(q.options.first.text));
+        await tester.tap(find.text(q.options.first.text));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(i + 1 == total ? 'Sonucu gör' : 'İleri'));
+        await tester.pumpAndSettle();
+      }
+      expect(listening.played.length, 3);
+      expect(savedQuiz, isNotNull);
+      expect(savedQuiz!.answers.length, 13);
+      expect(find.text('Seviyen'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Sesli analize geç'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Sesli analize geç'));
+      await tester.pumpAndSettle();
 
       // Analysis intro → 3 texts (skipping each in the test).
       expect(find.text('Seviyeni ve kusurlarını ölçelim'), findsOneWidget);
@@ -185,8 +253,9 @@ void main() {
 
       expect(savedItemCount, 3);
       expect(savedSummary, isNotNull);
+      // Every text was skipped, so the level test decides the level.
       expect(savedSummary!.level, 1);
-      expect(savedSummary!.levelScore, 30.0);
+      expect(savedSummary!.levelScore, savedQuiz!.score);
 
       // Report screen.
       expect(find.text('Diksiyon Raporu'), findsOneWidget);

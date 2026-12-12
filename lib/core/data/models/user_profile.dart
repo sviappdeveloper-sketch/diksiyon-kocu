@@ -1,12 +1,9 @@
-class DailyAiUsage {
-  const DailyAiUsage({
-    required this.date,
-    required this.count,
-  });
+import '../../../features/onboarding/level_quiz.dart';
 
-  const DailyAiUsage.empty()
-      : date = '',
-        count = 0;
+class DailyAiUsage {
+  const DailyAiUsage({required this.date, required this.count});
+
+  const DailyAiUsage.empty() : date = '', count = 0;
 
   final String date;
   final int count;
@@ -18,10 +15,7 @@ class DailyAiUsage {
     );
   }
 
-  Map<String, dynamic> toJson() => {
-        'date': date,
-        'count': count,
-      };
+  Map<String, dynamic> toJson() => {'date': date, 'count': count};
 }
 
 class UserProfile {
@@ -40,6 +34,7 @@ class UserProfile {
     this.lastReportId,
     required this.minutesPerDay,
     required this.dailyAi,
+    this.levelQuiz,
   });
 
   factory UserProfile.initial({
@@ -81,6 +76,9 @@ class UserProfile {
   final int minutesPerDay;
   final DailyAiUsage dailyAi;
 
+  /// Seviye Belirleme (multiple-choice + listening) result, if taken.
+  final LevelQuizResult? levelQuiz;
+
   factory UserProfile.fromJson(String uid, Map<String, dynamic> json) {
     final rawCreatedAt = json['createdAt'];
     DateTime? createdAt;
@@ -99,8 +97,8 @@ class UserProfile {
     final dailyAi = rawDailyAi is Map<String, dynamic>
         ? DailyAiUsage.fromJson(rawDailyAi)
         : rawDailyAi is Map
-            ? DailyAiUsage.fromJson(Map<String, dynamic>.from(rawDailyAi))
-            : const DailyAiUsage.empty();
+        ? DailyAiUsage.fromJson(Map<String, dynamic>.from(rawDailyAi))
+        : const DailyAiUsage.empty();
 
     return UserProfile(
       uid: uid,
@@ -117,6 +115,7 @@ class UserProfile {
       lastReportId: json['lastReportId'] as String?,
       minutesPerDay: (json['minutesPerDay'] as num?)?.toInt() ?? 15,
       dailyAi: dailyAi,
+      levelQuiz: LevelQuizResult.fromJson(json['levelQuiz']),
     );
   }
 
@@ -135,6 +134,7 @@ class UserProfile {
       if (lastReportId != null) 'lastReportId': lastReportId,
       'minutesPerDay': minutesPerDay,
       'dailyAi': dailyAi.toJson(),
+      if (levelQuiz != null) 'levelQuiz': levelQuiz!.toJson(),
     };
   }
 }

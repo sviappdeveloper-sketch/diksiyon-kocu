@@ -1,0 +1,12 @@
+Seviye testindeki 3 dinleme sorusunun stüdyo kayıtları buraya konur:
+
+  dinleme_1.m4a  "Şirketin kârı geçen yıla göre arttı, ancak hâlâ hedefin altında."
+  dinleme_2.m4a  "İzmir'de dün akşam saatlerinde başlayan sağanak yağış, gece boyunca
+                  etkili oldu. Meteoroloji, metrekareye kırk iki kilogram yağış
+                  düştüğünü açıkladı. Yetkililer, sürücülerin sabah saatlerinde
+                  dikkatli olması gerektiğini vurguladı."
+  dinleme_3.m4a  "Toplantıya yarın sen mi geleceksin?"  (soru vurgusu "sen" üzerinde)
+
+Biçim: AAC .m4a, mono, 44.1 kHz, 128 kbps; başta/sonda en fazla 0,3 sn sessizlik.
+Dosya yoksa uygulama aynı metni yapay zekâ haber spikeri sesiyle (Gemini TTS) okur.
+Metinler lib/features/onboarding/level_quiz.dart içindeki audioText ile aynı olmalı.

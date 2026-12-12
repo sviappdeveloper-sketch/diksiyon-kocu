@@ -60,10 +60,8 @@ typedef ErrorLoggerFn = void Function(
 /// Ensures `users/{uid}` exists at most once per uid per session without
 /// blocking UI or surfacing errors to the caller.
 class UserDocumentEnsurer {
-  UserDocumentEnsurer(
-    this._ensureUserDocument, {
-    ErrorLoggerFn? onError,
-  }) : _onError = onError ?? _defaultLog;
+  UserDocumentEnsurer(this._ensureUserDocument, {ErrorLoggerFn? onError})
+    : _onError = onError ?? _defaultLog;
 
   final EnsureUserDocumentFn _ensureUserDocument;
   final ErrorLoggerFn _onError;
@@ -94,11 +92,7 @@ class UserDocumentEnsurer {
     }
   }
 
-  static void _defaultLog(
-    String message,
-    Object error,
-    StackTrace stackTrace,
-  ) {
+  static void _defaultLog(String message, Object error, StackTrace stackTrace) {
     developer.log(
       message,
       name: 'UserDocumentEnsurer',
@@ -108,26 +102,31 @@ class UserDocumentEnsurer {
   }
 }
 
+Future<void>? _googleInitFuture;
+
+/// `GoogleSignIn.initialize` must run exactly once per app process.
+Future<void> ensureGoogleSignInInitialized(GoogleSignIn googleSignIn) {
+  return _googleInitFuture ??= googleSignIn.initialize();
+}
+
 class FirebaseAuthService implements AuthService {
   FirebaseAuthService(
     this._firebaseAuth,
     this._userRepository, {
     GoogleSignIn? googleSignIn,
     UserDocumentEnsurer? userDocumentEnsurer,
-  })  : _googleSignIn = googleSignIn ?? GoogleSignIn.instance,
-        _userDocumentEnsurer = userDocumentEnsurer ??
-            UserDocumentEnsurer(_userRepository.ensureUserDocument);
+  }) : _googleSignIn = googleSignIn ?? GoogleSignIn.instance,
+       _userDocumentEnsurer =
+           userDocumentEnsurer ??
+           UserDocumentEnsurer(_userRepository.ensureUserDocument);
 
   final FirebaseAuth _firebaseAuth;
   final UserRepository _userRepository;
   final GoogleSignIn _googleSignIn;
   final UserDocumentEnsurer _userDocumentEnsurer;
 
-  static Future<void>? _googleInitFuture;
-
-  Future<void> _ensureGoogleSignInInitialized() {
-    return _googleInitFuture ??= _googleSignIn.initialize();
-  }
+  Future<void> _ensureGoogleSignInInitialized() =>
+      ensureGoogleSignInInitialized(_googleSignIn);
 
   @override
   Stream<AuthUser?> authStateChanges() {
@@ -156,13 +155,12 @@ class FirebaseAuthService implements AuthService {
         accessToken: null,
       );
 
-      final userCredential =
-          await _firebaseAuth.signInWithCredential(credential);
+      final userCredential = await _firebaseAuth.signInWithCredential(
+        credential,
+      );
       final user = userCredential.user;
       if (user == null) {
-        throw const AuthException(
-          'Oturum açılamadı. Lütfen tekrar deneyin.',
-        );
+        throw const AuthException('Oturum açılamadı. Lütfen tekrar deneyin.');
       }
 
       await _userRepository.ensureUserDocument(
@@ -208,8 +206,7 @@ class FirebaseAuthService implements AuthService {
         'Google ile giriş yapılandırması tamamlanmamış görünüyor.',
       GoogleSignInExceptionCode.uiUnavailable =>
         'Giriş penceresi açılamadı. Lütfen tekrar deneyin.',
-      _ =>
-        'Google ile giriş yapılamadı. Lütfen bağlantınızı kontrol edip tekrar deneyin.',
+      _ => 'Google ile giriş yapılamadı. Lütfen bağlantınızı kontrol edip tekrar deneyin.',
     };
   }
 

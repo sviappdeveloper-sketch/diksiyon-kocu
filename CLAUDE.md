@@ -32,5 +32,7 @@ Eski plan: 1 iskelet → 2 Firebase/giriş → 3 içerik ve Dersler sekmesi → 
 - 2026-12-11: PR #24 (#21 mikrofon: autoDispose servisler singleton yapıldı; firestore.rules eklendi) ve PR #26 birleştirildi: logo/ikon/splash/giriş ekranı, cihaz TTS'i kaldırıldı → Gemini TTS (gemini-3.8-flash-tts, Kadın=Kore, Erkek=Charon, cihazda önbellek), 3 metinli Diksiyon Analizi + AI kusur raporu (diagnosis.md), Bugün ana menü, rapordan 4 haftalık AI ders programı (plans/current, done.<tarih> işaretleri), Stüdyo (AI haber metni + akan teleprompter). test-5 gönderildi.
 - 2026-12-11: test-5 cihazda: kayıt çalışıyor, kota kontrolü geçiyor (kurallar yayında) ama 3 analizde de FirebaseAIException. PR #27: debug'da teknik ayrıntı + model yedekleri (3.8→3.6→2.5 flash). test-6 gönderildi; kullanıcının hata ayrıntısını iletmesi bekleniyor.
 
+- 2026-12-12: Açılış (SVI App efektli splash), Ana menü (Gezinmek istiyorum turu, Apple [yalnız iOS]/Google/e-posta üyelik), Seviye Belirleme (10 soru + 3 tek seferlik dinleme; skor sesli analizle %25 harmanlanır, tüm metinler atlanırsa tek başına belirler), hesabı sil, gizlilik/koşullar, AI onayı, mağaza düzeltmeleri. Mağaza yapılacakları: docs/MAGAZA-KONTROL.md. Dinleme kayıtları gelene kadar Gemini TTS okur.
+
 ## Bekleyen işler
 - Sıradaki: #8 İlerleme, #10 İfade Düzeltici, #11 App Check. Kamera önizlemesi Stüdyo'da henüz yok.
