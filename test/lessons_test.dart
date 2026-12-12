@@ -38,12 +38,12 @@ class _SignedInFakeAuth implements AuthService {
 
   @override
   Stream<AuthUser?> authStateChanges() => Stream.value(
-        const AuthUser(
-          uid: 'u1',
-          displayName: 'Deneme Spiker',
-          email: 'spiker@sviapp.com',
-        ),
-      );
+    const AuthUser(
+      uid: 'u1',
+      displayName: 'Deneme Spiker',
+      email: 'spiker@sviapp.com',
+    ),
+  );
 
   @override
   Future<AuthUser?> signInWithGoogle() async => null;
@@ -148,69 +148,70 @@ void main() {
     },
   );
 
-  testWidgets('Non-timer exercise opens practice screen with instruction and text', (
-    WidgetTester tester,
-  ) async {
-    final rawJson = File(CurriculumRepository.assetPath).readAsStringSync();
+  testWidgets(
+    'Non-timer exercise opens practice screen with instruction and text',
+    (WidgetTester tester) async {
+      final rawJson = File(CurriculumRepository.assetPath).readAsStringSync();
       final repo = CurriculumRepository(bundle: _MemoryAssetBundle(rawJson));
-    final recorder = FakeRecorderService();
-    final player = FakePlayerService();
-    final tts = FakeTtsService();
-    final permission = FakePermissionService(MicrophonePermissionState.granted);
+      final recorder = FakeRecorderService();
+      final player = FakePlayerService();
+      final tts = FakeTtsService();
+      final permission = FakePermissionService(
+        MicrophonePermissionState.granted,
+      );
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          authServiceProvider.overrideWithValue(const _SignedInFakeAuth()),
-          currentUserProfileProvider.overrideWith(
-            (ref) => Stream.value(
-              UserProfile.initial(uid: 'u1', placementDone: true),
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authServiceProvider.overrideWithValue(const _SignedInFakeAuth()),
+            currentUserProfileProvider.overrideWith(
+              (ref) => Stream.value(
+                UserProfile.initial(uid: 'u1', placementDone: true),
+              ),
             ),
-          ),
-          curriculumRepositoryProvider.overrideWithValue(repo),
-          recorderServiceProvider.overrideWithValue(recorder),
-          playerServiceProvider.overrideWithValue(player),
-          ttsServiceProvider.overrideWithValue(tts),
-          microphonePermissionProvider.overrideWithValue(permission),
-        ],
-        child: const DiksiyonKocuApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
+            curriculumRepositoryProvider.overrideWithValue(repo),
+            recorderServiceProvider.overrideWithValue(recorder),
+            playerServiceProvider.overrideWithValue(player),
+            ttsServiceProvider.overrideWithValue(tts),
+            microphonePermissionProvider.overrideWithValue(permission),
+          ],
+          child: const DiksiyonKocuApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    await tester.tap(
-      find.descendant(
-        of: find.byType(NavigationBar),
-        matching: find.text('Dersler'),
-      ),
-    );
-    await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Dersler'),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Nefes ve Ses Temeli'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Diyafram Nefesi'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Nefes ve Ses Temeli'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Diyafram Nefesi'));
+      await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(
-      find.text('Oku'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Oku'));
-    await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Oku'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Oku'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Yönerge'), findsOneWidget);
-    expect(
-      find.text(
-        'Tek nefeste, acele etmeden ve sesini düşürmeden oku.',
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.text(
-        'Sabah saatlerinde başlayan yağmur, öğleden sonra yerini güneşli ve ılık bir havaya bıraktı.',
-      ),
-      findsOneWidget,
-    );
-  });
+      expect(find.text('Yönerge'), findsOneWidget);
+      expect(
+        find.text('Tek nefeste, acele etmeden ve sesini düşürmeden oku.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Sabah saatlerinde başlayan yağmur, öğleden sonra yerini güneşli ve ılık bir havaya bıraktı.',
+        ),
+        findsOneWidget,
+      );
+    },
+  );
 }

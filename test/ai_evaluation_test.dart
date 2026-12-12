@@ -24,38 +24,37 @@ class _FileAssetBundle extends CachingAssetBundle {
 }
 
 Map<String, dynamic> _sampleEvaluationJson() => {
-      'transcript': 'Halam hala aynı dükkânda çalışıyor.',
-      'overall': 82,
-      'scores': {
-        'telaffuz': 78,
-        'vurgu': 84,
-        'tonlama': 85,
-        'durak': 80,
-        'hiz': 86,
-        'netlik': 81,
-        'akicilik': 83,
-      },
-      'wpm': 148,
-      'issues': [
-        {
-          'word': 'hâlâ',
-          'said': 'hala',
-          'correct': 'ha:la:',
-          'type': 'telaffuz',
-          'tip': 'Her iki heceyi de yarım hece kadar uzatarak söyle.',
-        },
-      ],
-      'strengths': [
-        'Cümle sonlarında sesini korudun.',
-        'Okuma hızın haber temposuna çok yakın.',
-      ],
-      'nextSteps': [
-        'Düzeltme işaretli uzun ünlülerde duraksamadan uzat.',
-        'Kelime sonundaki r sesini hafifçe duyur.',
-      ],
-      'summary':
-          'Akıcı ve anlaşılır bir okuma yaptın. Uzun ünlülere biraz daha dikkat edersen harika olacak.',
-    };
+  'transcript': 'Halam hala aynı dükkânda çalışıyor.',
+  'overall': 82,
+  'scores': {
+    'telaffuz': 78,
+    'vurgu': 84,
+    'tonlama': 85,
+    'durak': 80,
+    'hiz': 86,
+    'netlik': 81,
+    'akicilik': 83,
+  },
+  'wpm': 148,
+  'issues': [
+    {
+      'word': 'hâlâ',
+      'said': 'hala',
+      'correct': 'ha:la:',
+      'type': 'telaffuz',
+      'tip': 'Her iki heceyi de yarım hece kadar uzatarak söyle.',
+    },
+  ],
+  'strengths': [
+    'Cümle sonlarında sesini korudun.',
+    'Okuma hızın haber temposuna çok yakın.',
+  ],
+  'nextSteps': [
+    'Düzeltme işaretli uzun ünlülerde duraksamadan uzat.',
+    'Kelime sonundaki r sesini hafifçe duyur.',
+  ],
+  'summary': 'Akıcı ve anlaşılır bir okuma yaptın. Uzun ünlülere biraz daha dikkat edersen harika olacak.',
+};
 
 void main() {
   group('EvaluationResult.fromJson', () {
@@ -72,10 +71,15 @@ void main() {
       expect(result.scores.hiz, 86);
       expect(result.scores.netlik, 81);
       expect(result.scores.akicilik, 83);
-      expect(
-        result.scores.labeledEntries.map((e) => e.label).toList(),
-        ['Telaffuz', 'Vurgu', 'Tonlama', 'Durak', 'Hız', 'Netlik', 'Akıcılık'],
-      );
+      expect(result.scores.labeledEntries.map((e) => e.label).toList(), [
+        'Telaffuz',
+        'Vurgu',
+        'Tonlama',
+        'Durak',
+        'Hız',
+        'Netlik',
+        'Akıcılık',
+      ]);
       expect(result.issues, hasLength(1));
       expect(result.issues.first.word, 'hâlâ');
       expect(result.issues.first.speakableCorrect, 'hala');
@@ -93,34 +97,38 @@ void main() {
   });
 
   group('Prompt placeholder filling', () {
-    test('replaces provided placeholders and defaults missing/blank to "-"',
-        () {
-      const template = 'Tür: {{type}}, Metin: {{text}}, Hız: {{targetWpm}}';
-      final filled = fillPromptPlaceholders(template, {
-        'type': 'read',
-        'text': '   ',
-      });
-      expect(filled, 'Tür: read, Metin: -, Hız: -');
-    });
+    test(
+      'replaces provided placeholders and defaults missing/blank to "-"',
+      () {
+        const template = 'Tür: {{type}}, Metin: {{text}}, Hız: {{targetWpm}}';
+        final filled = fillPromptPlaceholders(template, {
+          'type': 'read',
+          'text': '   ',
+        });
+        expect(filled, 'Tür: read, Metin: -, Hız: -');
+      },
+    );
 
-    test('loads real assets/prompts/evaluate.md and fills all placeholders',
-        () async {
-      final loader = PromptLoader(bundle: _FileAssetBundle());
-      final filled = await loader.load('evaluate', {
-        'type': 'news',
-        'text': 'Örnek haber metni.',
-        'focus': 'tonlama, durak',
-        'level': '2',
-        'targetWpm': null,
-      });
+    test(
+      'loads real assets/prompts/evaluate.md and fills all placeholders',
+      () async {
+        final loader = PromptLoader(bundle: _FileAssetBundle());
+        final filled = await loader.load('evaluate', {
+          'type': 'news',
+          'text': 'Örnek haber metni.',
+          'focus': 'tonlama, durak',
+          'level': '2',
+          'targetWpm': null,
+        });
 
-      expect(filled, contains('Alıştırma türü: news'));
-      expect(filled, contains('Örnek haber metni.'));
-      expect(filled, contains('Odak noktaları: tonlama, durak'));
-      expect(filled, contains('seviyesi (1–5): 2'));
-      expect(filled, contains('Hedef hız (kelime/dakika, varsa): -'));
-      expect(RegExp(r'\{\{\w+\}\}').hasMatch(filled), isFalse);
-    });
+        expect(filled, contains('Alıştırma türü: news'));
+        expect(filled, contains('Örnek haber metni.'));
+        expect(filled, contains('Odak noktaları: tonlama, durak'));
+        expect(filled, contains('seviyesi (1–5): 2'));
+        expect(filled, contains('Hedef hız (kelime/dakika, varsa): -'));
+        expect(RegExp(r'\{\{\w+\}\}').hasMatch(filled), isFalse);
+      },
+    );
   });
 
   group('Daily quota, Istanbul date, streak, and session payload', () {
@@ -241,30 +249,32 @@ void main() {
       focus: ['netlik'],
     );
 
-    test('retries once on invalid JSON and succeeds on second attempt',
-        () async {
-      var attempts = 0;
-      final service = FirebaseAiService(
-        promptLoader: PromptLoader(bundle: _FileAssetBundle()),
-        consumeQuota: (_, {required int limit}) async => true,
-        generateJson: (_, _) async {
-          attempts++;
-          if (attempts == 1) return '{not valid json';
-          return jsonEncode(_sampleEvaluationJson());
-        },
-      );
+    test(
+      'retries once on invalid JSON and succeeds on second attempt',
+      () async {
+        var attempts = 0;
+        final service = FirebaseAiService(
+          promptLoader: PromptLoader(bundle: _FileAssetBundle()),
+          consumeQuota: (_, {required int limit}) async => true,
+          generateJson: (_, _) async {
+            attempts++;
+            if (attempts == 1) return '{not valid json';
+            return jsonEncode(_sampleEvaluationJson());
+          },
+        );
 
-      final result = await service.evaluate(
-        uid: 'u1',
-        audioBytes: Uint8List.fromList([1, 2, 3, 4]),
-        exercise: sampleExercise,
-        userLevel: 1,
-        audioDurationSeconds: 10,
-      );
+        final result = await service.evaluate(
+          uid: 'u1',
+          audioBytes: Uint8List.fromList([1, 2, 3, 4]),
+          exercise: sampleExercise,
+          userLevel: 1,
+          audioDurationSeconds: 10,
+        );
 
-      expect(attempts, 2);
-      expect(result.overall, 82);
-    });
+        expect(attempts, 2);
+        expect(result.overall, 82);
+      },
+    );
 
     test('throws DailyLimitReachedException when quota is exhausted', () async {
       var modelCalled = false;
@@ -296,29 +306,31 @@ void main() {
       expect(modelCalled, isFalse);
     });
 
-    test('refuses audio longer than 90 seconds before checking quota',
-        () async {
-      var quotaCalled = false;
-      final service = FirebaseAiService(
-        promptLoader: PromptLoader(bundle: _FileAssetBundle()),
-        consumeQuota: (_, {required int limit}) async {
-          quotaCalled = true;
-          return true;
-        },
-        generateJson: (_, _) async => jsonEncode(_sampleEvaluationJson()),
-      );
+    test(
+      'refuses audio longer than 90 seconds before checking quota',
+      () async {
+        var quotaCalled = false;
+        final service = FirebaseAiService(
+          promptLoader: PromptLoader(bundle: _FileAssetBundle()),
+          consumeQuota: (_, {required int limit}) async {
+            quotaCalled = true;
+            return true;
+          },
+          generateJson: (_, _) async => jsonEncode(_sampleEvaluationJson()),
+        );
 
-      await expectLater(
-        () => service.evaluate(
-          uid: 'u1',
-          audioBytes: Uint8List.fromList([1, 2, 3]),
-          exercise: sampleExercise,
-          userLevel: 1,
-          audioDurationSeconds: 91,
-        ),
-        throwsA(isA<AudioTooLongException>()),
-      );
-      expect(quotaCalled, isFalse);
-    });
+        await expectLater(
+          () => service.evaluate(
+            uid: 'u1',
+            audioBytes: Uint8List.fromList([1, 2, 3]),
+            exercise: sampleExercise,
+            userLevel: 1,
+            audioDurationSeconds: 91,
+          ),
+          throwsA(isA<AudioTooLongException>()),
+        );
+        expect(quotaCalled, isFalse);
+      },
+    );
   });
 }

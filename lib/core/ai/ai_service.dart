@@ -291,6 +291,7 @@ class FirebaseAiService
         generationConfig: GenerationConfig(
           responseMimeType: 'application/json',
           responseSchema: responseSchema,
+          thinkingConfig: AiConfig.fastThinkingFor(modelName),
         ),
       );
       try {

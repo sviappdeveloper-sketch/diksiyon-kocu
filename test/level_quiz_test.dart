@@ -2,13 +2,13 @@ import 'package:diksiyon_kocu/core/data/level_calculator.dart';
 import 'package:diksiyon_kocu/features/onboarding/level_quiz.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Map<String, int> _answersWhere(bool Function(QuizOption o) pick) => {
+Map<String, List<int>> _answersWhere(bool Function(QuizOption o) pick) => {
   for (final q in LevelQuiz.questions)
-    q.id: q.options.indexWhere(pick) < 0 ? 0 : q.options.indexWhere(pick),
+    q.id: [q.options.indexWhere(pick) < 0 ? 0 : q.options.indexWhere(pick)],
 };
 
 void main() {
-  test('Quiz has 10 multiple-choice and 3 listening questions', () {
+  test('Quiz has 10 questions and 3 listening questions', () {
     final listening = LevelQuiz.questions
         .where((q) => q.kind == QuizKind.listening)
         .toList();
@@ -28,11 +28,13 @@ void main() {
   test('All right answers and top self-assessment give Spiker level', () {
     final answers = {
       for (final q in LevelQuiz.questions)
-        q.id: q.kind == QuizKind.profile
-            ? (q.options.lastIndexWhere((o) => o.points == 3) >= 0
-                  ? q.options.lastIndexWhere((o) => o.points == 3)
-                  : 0)
-            : q.options.indexWhere((o) => o.correct),
+        q.id: [
+          q.kind == QuizKind.profile
+              ? (q.options.lastIndexWhere((o) => o.points == 3) >= 0
+                    ? q.options.lastIndexWhere((o) => o.points == 3)
+                    : 0)
+              : q.options.indexWhere((o) => o.correct),
+        ],
     };
     final result = LevelQuiz.score(answers);
     expect(result.score, 100);
@@ -43,13 +45,40 @@ void main() {
     expect(result.weaknesses, ['hiz']);
   });
 
+  test('Multi-select questions collect every chosen tag', () {
+    final answers = _answersWhere((o) => o.correct);
+    answers['zorluk'] = [0, 2, 4];
+    answers['hedef'] = [1, 0];
+    final result = LevelQuiz.score(answers);
+    expect(result.weaknesses.take(3), ['hiz', 'tonlama', 'vurgu']);
+    expect(result.goal, 'spikerlik');
+    expect(LevelQuiz.questions.where((q) => q.multi).map((q) => q.id), [
+      'hedef',
+      'zorluk',
+      'guclu',
+    ]);
+  });
+
+  test('Old single-answer JSON still loads', () {
+    final back = LevelQuizResult.fromJson({
+      'score': 40,
+      'level': 1,
+      'answers': {
+        'hedef': 2,
+        'zorluk': [0, 1],
+      },
+    })!;
+    expect(back.answers['hedef'], [2]);
+    expect(back.answers['zorluk'], [0, 1]);
+  });
+
   test('Wrong answers lower the level and add weaknesses', () {
     final result = LevelQuiz.score(
       _answersWhere((o) => o.text == 'Bilmiyorum'),
     );
     expect(result.knowledgeCorrect, 0);
     expect(result.level, 1);
-    expect(result.weaknesses.length, 3);
+    expect(result.weaknesses.length, 4);
   });
 
   test('Quiz result round-trips through JSON', () {

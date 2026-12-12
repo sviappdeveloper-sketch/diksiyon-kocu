@@ -178,7 +178,7 @@ class _AnalysisCard extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               FilledButton.icon(
-                onPressed: () => context.push('/placement'),
+                onPressed: () => context.push('/seviye-testi'),
                 icon: const Icon(Icons.mic),
                 label: const Text('Analize başla'),
               ),
@@ -246,7 +246,7 @@ class _AnalysisCard extends ConsumerWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () => context.push('/placement'),
+                    onPressed: () => context.push('/seviye-testi'),
                     child: const Text('Yeniden ölç'),
                   ),
                 ),

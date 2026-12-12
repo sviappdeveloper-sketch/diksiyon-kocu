@@ -57,13 +57,14 @@ void main() {
       final deletedCount = await pruneOldRecordings(tempDir);
       expect(deletedCount, 5);
 
-      final remainingWavs = tempDir
-          .listSync()
-          .whereType<File>()
-          .where((f) => f.path.endsWith('.wav'))
-          .map((f) => f.uri.pathSegments.last)
-          .toList()
-        ..sort();
+      final remainingWavs =
+          tempDir
+              .listSync()
+              .whereType<File>()
+              .where((f) => f.path.endsWith('.wav'))
+              .map((f) => f.uri.pathSegments.last)
+              .toList()
+            ..sort();
 
       expect(remainingWavs, hasLength(30));
       expect(remainingWavs.first, 'rec_006.wav');

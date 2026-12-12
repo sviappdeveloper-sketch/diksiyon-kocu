@@ -45,8 +45,10 @@ void main() {
     });
 
     test('rejects missing fields', () {
-      expect(() => CorrectionResult.fromJson({'note': 'x'}),
-          throwsFormatException);
+      expect(
+        () => CorrectionResult.fromJson({'note': 'x'}),
+        throwsFormatException,
+      );
     });
 
     test('round-trips through toJson', () {
@@ -66,12 +68,18 @@ void main() {
 
   group('wordDiff', () {
     test('marks removed and added words', () {
-      final d = wordDiff('herkez yalnış anladı bence yani',
-          'Bence herkes yanlış anladı.');
-      expect(d.where((t) => t.kind == DiffKind.removed).map((t) => t.text),
-          containsAll(['herkez', 'yalnış', 'yani']));
-      expect(d.where((t) => t.kind == DiffKind.added).map((t) => t.text),
-          containsAll(['herkes', 'yanlış', 'Bence']));
+      final d = wordDiff(
+        'herkez yalnış anladı bence yani',
+        'Bence herkes yanlış anladı.',
+      );
+      expect(
+        d.where((t) => t.kind == DiffKind.removed).map((t) => t.text),
+        containsAll(['herkez', 'yalnış', 'yani']),
+      );
+      expect(
+        d.where((t) => t.kind == DiffKind.added).map((t) => t.text),
+        containsAll(['herkes', 'yanlış', 'Bence']),
+      );
     });
 
     test('identical text is all same', () {
@@ -135,13 +143,17 @@ void main() {
     });
 
     test('empty input throws', () {
-      expect(service(quota: true).correctExpression(uid: 'u', text: '  '),
-          throwsA(isA<AiException>()));
+      expect(
+        service(quota: true).correctExpression(uid: 'u', text: '  '),
+        throwsA(isA<AiException>()),
+      );
     });
 
     test('quota reached throws', () {
-      expect(service(quota: false).correctExpression(uid: 'u', text: 'a'),
-          throwsA(isA<DailyLimitReachedException>()));
+      expect(
+        service(quota: false).correctExpression(uid: 'u', text: 'a'),
+        throwsA(isA<DailyLimitReachedException>()),
+      );
     });
   });
 }

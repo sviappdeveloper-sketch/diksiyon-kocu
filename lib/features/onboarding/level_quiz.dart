@@ -38,6 +38,7 @@ class QuizQuestion {
     this.hint,
     this.audioAsset,
     this.audioText,
+    this.multi = false,
   });
 
   final String id;
@@ -51,6 +52,9 @@ class QuizQuestion {
 
   /// Text read by the AI voice when [audioAsset] is not bundled yet.
   final String? audioText;
+
+  /// More than one option may be chosen.
+  final bool multi;
 }
 
 /// Result of the Seviye Belirleme test.
@@ -76,7 +80,7 @@ class LevelQuizResult {
   final int listeningCorrect;
 
   /// question id → chosen option index.
-  final Map<String, int> answers;
+  final Map<String, List<int>> answers;
 
   Map<String, dynamic> toJson() => {
     'score': score,
@@ -106,7 +110,13 @@ class LevelQuizResult {
       answers: rawAnswers is Map
           ? {
               for (final e in rawAnswers.entries)
-                if (e.value is num) '${e.key}': (e.value as num).toInt(),
+                if (e.value is num)
+                  '${e.key}': [(e.value as num).toInt()]
+                else if (e.value is List)
+                  '${e.key}': (e.value as List)
+                      .whereType<num>()
+                      .map((n) => n.toInt())
+                      .toList(growable: false),
             }
           : const {},
     );
@@ -121,6 +131,7 @@ abstract final class LevelQuiz {
     QuizQuestion(
       id: 'hedef',
       kind: QuizKind.profile,
+      multi: true,
       prompt: 'Hangi alanda kendini geliştirmek istiyorsun?',
       options: [
         QuizOption('İş sunumları ve toplantılar', tag: 'sunum'),
@@ -134,6 +145,7 @@ abstract final class LevelQuiz {
     QuizQuestion(
       id: 'zorluk',
       kind: QuizKind.profile,
+      multi: true,
       prompt: 'Konuşurken en çok neyde zorlanıyorsun?',
       options: [
         QuizOption('Hızlı konuşuyorum, heceleri yutuyorum', tag: 'hiz'),
@@ -153,6 +165,7 @@ abstract final class LevelQuiz {
     QuizQuestion(
       id: 'guclu',
       kind: QuizKind.profile,
+      multi: true,
       prompt: 'Sence en güçlü yanın hangisi?',
       options: [
         QuizOption('Sesim gür ve net', tag: 'netlik'),
@@ -289,7 +302,7 @@ abstract final class LevelQuiz {
       id: 'dinleme3',
       kind: QuizKind.listening,
       prompt: 'Spiker soruyu hangi kelimeye yöneltti?',
-      hint: 'Soru ekinin ("mi") hemen önündeki kelime vurgulanır.',
+      hint: 'Spikerin vurguladığı kelimeye dikkat et.',
       audioAsset: '$audioDir/dinleme_3.m4a',
       audioText: 'Toplantıya yarın sen mi geleceksin?',
       options: [
@@ -301,33 +314,32 @@ abstract final class LevelQuiz {
     ),
   ];
 
-  static bool _isCorrect(String id, Map<String, int> answers) {
+  static bool _isCorrect(String id, Map<String, List<int>> answers) {
     final q = questions.firstWhere((q) => q.id == id);
-    final index = answers[id];
-    return index != null &&
-        index >= 0 &&
-        index < q.options.length &&
-        q.options[index].correct;
+    final chosen = answers[id] ?? const <int>[];
+    final index = chosen.isEmpty ? -1 : chosen.first;
+    return index >= 0 && index < q.options.length && q.options[index].correct;
   }
 
   /// Weights (sum = 100): knowledge 45, listening 30, experience 10,
   /// self-assessment 15.
-  static LevelQuizResult score(Map<String, int> answers) {
+  static LevelQuizResult score(Map<String, List<int>> answers) {
     var knowledgeTotal = 0;
     var knowledgeCorrect = 0;
     var listeningTotal = 0;
     var listeningCorrect = 0;
     var experience = 0;
     var self = 0;
-    String? goal;
+    final goals = <String>[];
     final weaknesses = <String>[];
     final strengths = <String>[];
 
     for (final q in questions) {
-      final index = answers[q.id];
-      final option = (index != null && index >= 0 && index < q.options.length)
-          ? q.options[index]
-          : null;
+      final chosen = [
+        for (final i in answers[q.id] ?? const <int>[])
+          if (i >= 0 && i < q.options.length) q.options[i],
+      ];
+      final option = chosen.isEmpty ? null : chosen.first;
       switch (q.kind) {
         case QuizKind.knowledge:
           knowledgeTotal++;
@@ -336,21 +348,23 @@ abstract final class LevelQuiz {
           listeningTotal++;
           if (option?.correct ?? false) listeningCorrect++;
         case QuizKind.profile:
-          if (option == null) break;
-          switch (q.id) {
-            case 'hedef':
-              goal = option.tag;
-            case 'zorluk':
-              if (option.tag != null) weaknesses.add(option.tag!);
-            case 'guclu':
-              if (option.tag != null) strengths.add(option.tag!);
-            case 'deneyim':
-              experience = option.points ?? 0;
-            case 'oz':
-              self = option.points ?? 0;
+          for (final o in chosen) {
+            switch (q.id) {
+              case 'hedef':
+                if (o.tag != null) goals.add(o.tag!);
+              case 'zorluk':
+                if (o.tag != null) weaknesses.add(o.tag!);
+              case 'guclu':
+                if (o.tag != null) strengths.add(o.tag!);
+              case 'deneyim':
+                experience = o.points ?? 0;
+              case 'oz':
+                self = o.points ?? 0;
+            }
           }
       }
     }
+    final goal = goals.isEmpty ? null : goals.first;
 
     // Knowledge questions answered wrong point at extra weaknesses.
     const knowledgeToKey = {
@@ -382,9 +396,9 @@ abstract final class LevelQuiz {
       score: rounded,
       level: LevelCalculator.levelFor(rounded),
       goal: goal,
-      weaknesses: weaknesses.take(3).toList(growable: false),
+      weaknesses: weaknesses.take(4).toList(growable: false),
       strengths: strengths
-          .where((s) => !weaknesses.take(3).contains(s))
+          .where((s) => !weaknesses.take(4).contains(s))
           .toList(growable: false),
       knowledgeCorrect: knowledgeCorrect,
       listeningCorrect: listeningCorrect,
