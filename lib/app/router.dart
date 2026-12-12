@@ -25,6 +25,55 @@ import '../features/splash/splash_screen.dart';
 import '../features/studio/studio_screen.dart';
 import '../features/tour/tour_screen.dart';
 
+/// Last `extra` per route type. On a device `extra` can be missing when a
+/// page is rebuilt (it was a `state.extra!` crash: "Null check operator
+/// used on a null value"), so we fall back to the last value seen.
+final Map<Type, Object> _lastExtras = {};
+
+T? _rememberExtra<T extends Object>(Object? extra) {
+  if (extra is T) {
+    _lastExtras[T] = extra;
+    return extra;
+  }
+  final last = _lastExtras[T];
+  return last is T ? last : null;
+}
+
+/// Shown instead of a crash when a page lost its data.
+class _LostPageScreen extends StatelessWidget {
+  const _LostPageScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.refresh, size: 48),
+              const SizedBox(height: 12),
+              const Text(
+                'Bu sayfa yeniden açılamadı. Lütfen önceki ekrandan tekrar dene.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => context.canPop()
+                    ? context.pop()
+                    : context.go('/bugun'),
+                child: const Text('Geri dön'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _RouterRefreshNotifier extends ChangeNotifier {
   void refresh() => notifyListeners();
 }
@@ -115,7 +164,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/pratik',
         builder: (context, state) {
-          final args = state.extra! as CustomPracticeArgs;
+          final args = _rememberExtra<CustomPracticeArgs>(state.extra);
+          if (args == null) return const _LostPageScreen();
           return PracticeScreen(title: args.title, exercise: args.exercise);
         },
       ),
@@ -138,7 +188,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/feedback',
         builder: (context, state) {
-          final args = state.extra! as FeedbackScreenArgs;
+          final args = _rememberExtra<FeedbackScreenArgs>(state.extra);
+          if (args == null) return const _LostPageScreen();
           return FeedbackScreen(args: args);
         },
       ),

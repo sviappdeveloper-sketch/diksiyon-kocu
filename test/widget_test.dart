@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:diksiyon_kocu/core/data/models/user_profile.dart';
 import 'package:diksiyon_kocu/core/data/user_repository.dart';
 import 'package:diksiyon_kocu/features/auth/auth_service.dart';
+import 'package:diksiyon_kocu/app/router.dart';
 import 'package:diksiyon_kocu/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:diksiyon_kocu/features/onboarding/onboarding_screen.dart';
@@ -225,4 +226,41 @@ void main() {
       expect(find.text('Google ile giriş yap'), findsOneWidget);
     },
   );
+
+  testWidgets('Practice/feedback pages without data do not crash', (
+    WidgetTester tester,
+  ) async {
+    final fakeAuth = _FakeAuthService(
+      initialUser: const AuthUser(uid: 'uid-1'),
+    );
+    addTearDown(fakeAuth.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authServiceProvider.overrideWithValue(fakeAuth),
+          curriculumRepositoryProvider.overrideWithValue(_testCurriculum()),
+          currentUserProfileProvider.overrideWith(
+            (ref) => Stream.value(
+              UserProfile.initial(uid: 'uid-1', placementDone: true),
+            ),
+          ),
+        ],
+        child: const DiksiyonKocuApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final router = ProviderScope.containerOf(
+      tester.element(find.byType(DiksiyonKocuApp)),
+    ).read(appRouterProvider);
+
+    for (final path in ['/pratik', '/feedback']) {
+      router.push(path);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Bu sayfa yeniden açılamadı. Lütfen önceki ekrandan '
+          'tekrar dene.'), findsOneWidget);
+      await tester.tap(find.text('Geri dön'));
+      await tester.pumpAndSettle();
+    }
+  });
 }
