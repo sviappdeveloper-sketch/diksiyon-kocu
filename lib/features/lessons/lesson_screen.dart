@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/data/curriculum_repository.dart';
 import '../../core/data/models/curriculum.dart';
+import '../../core/data/user_repository.dart';
+import 'lesson_completion.dart';
 import 'lesson_icons.dart';
 
 class LessonScreen extends ConsumerWidget {
@@ -36,8 +38,40 @@ class LessonScreen extends ConsumerWidget {
         final colorScheme = theme.colorScheme;
         final paragraphs = lesson.theoryParagraphs;
 
+        final completedOn = ref
+            .watch(currentUserProfileProvider)
+            .value
+            ?.completedLessons[lesson.id];
+
         return Scaffold(
           appBar: AppBar(title: Text(lesson.title)),
+          bottomNavigationBar: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: completedOn != null
+                  ? OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(50),
+                      ),
+                      onPressed: () => completeLesson(context, ref, lesson),
+                      icon: Icon(Icons.task_alt, color: colorScheme.primary),
+                      label: const Text('Tamamlandı · tekrar işaretle'),
+                    )
+                  : FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(50),
+                      ),
+                      onPressed: () async {
+                        final ok = await completeLesson(context, ref, lesson);
+                        if (ok && context.mounted && context.canPop()) {
+                          context.pop();
+                        }
+                      },
+                      icon: const Icon(Icons.task_alt),
+                      label: const Text('Dersi tamamla'),
+                    ),
+            ),
+          ),
           body: ListView(
             padding: const EdgeInsets.all(16),
             children: [

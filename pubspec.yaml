@@ -50,6 +50,9 @@ dependencies:
   permission_handler: ^13.1.1
   path_provider: ^2.1.6
   firebase_ai: ^5.2.0
+  flutter_local_notifications: ^23.0.4
+  timezone: ^0.11.2
+  flutter_timezone: ^5.1.1
 
 dev_dependencies:
   flutter_test:

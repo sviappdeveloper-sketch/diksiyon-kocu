@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/data/curriculum_repository.dart';
+import '../../core/data/user_repository.dart';
 import 'lesson_icons.dart';
 
 class ModuleLessonsScreen extends ConsumerWidget {
@@ -33,6 +34,9 @@ class ModuleLessonsScreen extends ConsumerWidget {
 
         final theme = Theme.of(context);
         final colorScheme = theme.colorScheme;
+        final completed =
+            ref.watch(currentUserProfileProvider).value?.completedLessons ??
+            const <String, String>{};
 
         return Scaffold(
           appBar: AppBar(title: Text(module.title)),
@@ -80,7 +84,9 @@ class ModuleLessonsScreen extends ConsumerWidget {
                     subtitle: Text(
                       '${module.lessons[i].exercises.length} alıştırma',
                     ),
-                    trailing: const Icon(Icons.chevron_right),
+                    trailing: completed.containsKey(module.lessons[i].id)
+                        ? Icon(Icons.task_alt, color: colorScheme.primary)
+                        : const Icon(Icons.chevron_right),
                     onTap: () =>
                         context.push('/dersler/ders/${module.lessons[i].id}'),
                   ),

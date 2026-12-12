@@ -18,6 +18,7 @@ import '../../core/data/user_repository.dart';
 import '../auth/auth_service.dart';
 import '../lessons/lesson_icons.dart';
 import 'feedback_screen.dart';
+import 'dual_timer.dart';
 
 typedef ReadAudioBytesFn = Future<Uint8List> Function(String path);
 typedef SaveSessionFn = Future<void> Function({
@@ -545,7 +546,7 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
                         _FreeTopicCard(
                           topic: exercise.text ?? '',
                           remainingSeconds: freeRemaining ?? 30,
-                          formattedRemaining: _formatTime(freeRemaining ?? 30),
+                          totalSeconds: freeTarget ?? 30,
                           isRecording: _isRecording,
                         ),
                       if (exercise.type == ExerciseType.repeat) ...[
@@ -715,23 +716,36 @@ class _ReadableTextCard extends StatelessWidget {
   }
 }
 
-class _FreeTopicCard extends StatelessWidget {
+class _FreeTopicCard extends ConsumerWidget {
   const _FreeTopicCard({
     required this.topic,
     required this.remainingSeconds,
-    required this.formattedRemaining,
+    required this.totalSeconds,
     required this.isRecording,
   });
 
   final String topic;
   final int remainingSeconds;
-  final String formattedRemaining;
+  final int totalSeconds;
   final bool isRecording;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    // Count-up and countdown run together; tap to swap which one is big.
+    final countUpBig = ref.watch(countUpPrimaryProvider);
+    final elapsed = (totalSeconds - remainingSeconds).clamp(0, totalSeconds);
+    final done = remainingSeconds == 0 && isRecording;
+    final bigText = done
+        ? 'Hedef süre doldu'
+        : countUpBig
+        ? 'Geçen süre: ${formatClock(elapsed)}'
+        : 'Kalan süre: ${formatClock(remainingSeconds)}';
+    final smallText = countUpBig
+        ? 'Kalan ${formatClock(remainingSeconds)}'
+        : 'Geçen ${formatClock(elapsed)}';
+    const tabular = [FontFeature.tabularFigures()];
 
     return Card(
       child: Padding(
@@ -755,33 +769,52 @@ class _FreeTopicCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: remainingSeconds == 0
-                    ? colorScheme.secondaryContainer
-                    : colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.timer_outlined,
-                    size: 20,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    remainingSeconds == 0 && isRecording
-                        ? 'Hedef süre doldu (00:00)'
-                        : 'Kalan süre: $formattedRemaining',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+            InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () =>
+                  ref.read(countUpPrimaryProvider.notifier).set(!countUpBig),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: remainingSeconds == 0
+                      ? colorScheme.secondaryContainer
+                      : colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Icon(
+                      countUpBig ? Icons.timer_outlined : Icons.hourglass_bottom,
+                      size: 20,
+                      color: colorScheme.onSurfaceVariant,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        bigText,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: tabular,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      smallText,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colorScheme.outline,
+                        fontFeatures: tabular,
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    Icon(Icons.swap_vert, size: 14, color: colorScheme.outline),
+                  ],
+                ),
               ),
             ),
           ],

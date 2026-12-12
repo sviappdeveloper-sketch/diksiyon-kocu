@@ -7,7 +7,6 @@ import '../core/data/user_repository.dart';
 import '../features/auth/auth_service.dart';
 import '../features/auth/email_auth_screen.dart';
 import '../features/auth/main_menu_screen.dart';
-import '../features/auth/profile_avatar_button.dart';
 import '../features/lessons/lesson_screen.dart';
 import '../features/lessons/lessons_screen.dart';
 import '../features/lessons/module_lessons_screen.dart';
@@ -21,6 +20,8 @@ import '../features/onboarding/placement_test_screen.dart';
 import '../features/practice/exercise_screen.dart';
 import '../features/practice/feedback_screen.dart';
 import '../features/practice/practice_screen.dart';
+import '../features/profile/profile_screen.dart';
+import '../features/progress/progress_screen.dart';
 import '../features/splash/splash_screen.dart';
 import '../features/studio/studio_screen.dart';
 import '../features/tour/tour_screen.dart';
@@ -170,6 +171,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
+        path: '/profil',
+        builder: (context, state) => const ProfileScreen(),
+      ),
+      GoRoute(
         path: '/ifade',
         builder: (context, state) => const CorrectorScreen(),
       ),
@@ -242,13 +247,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/ilerleme',
-                builder: (context, state) => const _TabPlaceholderScreen(
-                  title: 'İlerleme',
-                  icon: Icons.insights_outlined,
-                  description:
-                      'Puan grafiklerin, en sık hata yaptığın kelimeler ve '
-                      'çalışma serin burada görünecek.',
-                ),
+                builder: (context, state) => const ProgressScreen(),
               ),
             ],
           ),
@@ -284,59 +283,6 @@ class _AppShell extends StatelessWidget {
           NavigationDestination(icon: Icon(Icons.videocam), label: 'Stüdyo'),
           NavigationDestination(icon: Icon(Icons.insights), label: 'İlerleme'),
         ],
-      ),
-    );
-  }
-}
-
-class _TabPlaceholderScreen extends StatelessWidget {
-  const _TabPlaceholderScreen({
-    required this.title,
-    this.icon,
-    this.description,
-  });
-
-  final String title;
-  final IconData? icon;
-  final String? description;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        actions: const [ProfileAvatarButton()],
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: description == null
-              ? Text(title, style: theme.textTheme.headlineMedium)
-              : Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          icon ?? Icons.construction,
-                          size: 56,
-                          color: theme.colorScheme.primary,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          description!,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyLarge,
-                        ),
-                        const SizedBox(height: 16),
-                        const Chip(label: Text('Yakında')),
-                      ],
-                    ),
-                  ),
-                ),
-        ),
       ),
     );
   }

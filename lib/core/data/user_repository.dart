@@ -91,6 +91,59 @@ final reportProvider = StreamProvider.family<SavedReport?, String>((
   return ref.watch(userRepositoryProvider).watchReport(user.uid, reportId);
 });
 
+/// Last 60 evaluated sessions (newest first) for the İlerleme tab.
+final recentSessionsProvider = StreamProvider<List<SessionSummary>>((ref) {
+  final user = ref.watch(authStateProvider).value;
+  if (user == null) return Stream.value(const <SessionSummary>[]);
+  return ref.watch(userRepositoryProvider).watchRecentSessions(user.uid);
+});
+
+/// A compact view of `users/{uid}/sessions/{id}` for progress charts.
+class SessionSummary {
+  const SessionSummary({
+    required this.createdAt,
+    required this.exerciseId,
+    required this.lessonId,
+    required this.overall,
+    required this.scores,
+    required this.issueWords,
+  });
+
+  final DateTime? createdAt;
+  final String exerciseId;
+  final String? lessonId;
+  final int overall;
+  final Map<String, int> scores;
+  final List<String> issueWords;
+
+  bool get isPlacement => lessonId == 'placement';
+
+  factory SessionSummary.fromFirestore(Map<String, dynamic> d) {
+    final created = d['createdAt'];
+    final rawScores = d['scores'];
+    final rawWords = d['issueWords'];
+    return SessionSummary(
+      createdAt: created is Timestamp
+          ? created.toDate()
+          : created is DateTime
+          ? created
+          : null,
+      exerciseId: d['exerciseId'] as String? ?? '',
+      lessonId: d['lessonId'] as String?,
+      overall: (d['overall'] as num?)?.round() ?? 0,
+      scores: rawScores is Map
+          ? {
+              for (final e in rawScores.entries)
+                if (e.value is num) e.key.toString(): (e.value as num).round(),
+            }
+          : const {},
+      issueWords: rawWords is List
+          ? rawWords.whereType<String>().toList(growable: false)
+          : const [],
+    );
+  }
+}
+
 class UserRepository {
   UserRepository(this._firestore);
 
@@ -155,6 +208,40 @@ class UserRepository {
     } on FirebaseException catch (e) {
       if (e.code != 'not-found') rethrow;
     }
+  }
+
+  /// Marks a whole lesson as finished: records it on
+  /// `users/{uid}.completedLessons` and ticks its exercises in the program.
+  Future<void> completeLesson(
+    String uid,
+    String lessonId, {
+    List<String> exerciseIds = const [],
+    DateTime? now,
+  }) async {
+    final today = istanbulDateString(now);
+    await _userDoc(uid).set({
+      'completedLessons': {lessonId: today},
+    }, SetOptions(merge: true));
+    if (exerciseIds.isEmpty) return;
+    try {
+      await _planDoc(uid).update({
+        'done.$today': FieldValue.arrayUnion(exerciseIds),
+      });
+    } on FirebaseException catch (e) {
+      if (e.code != 'not-found') rethrow;
+    }
+  }
+
+  Stream<List<SessionSummary>> watchRecentSessions(String uid) {
+    return _sessionsCol(uid)
+        .orderBy('createdAt', descending: true)
+        .limit(60)
+        .snapshots()
+        .map(
+          (snap) => snap.docs
+              .map((doc) => SessionSummary.fromFirestore(doc.data()))
+              .toList(growable: false),
+        );
   }
 
   /// Compact text of the last 10 sessions for the plan prompt.

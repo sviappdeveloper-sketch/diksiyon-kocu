@@ -290,10 +290,11 @@ void main() {
       expect(find.byType(NavigationBar), findsOneWidget);
       expect(find.text('Son Diksiyon Analizin'), findsOneWidget);
 
-      // Profile sheet offers repeating the analysis.
+      // The profile page shows the analysis and offers repeating it.
       await tester.tap(find.byTooltip('Profil'));
       await tester.pumpAndSettle();
-      expect(find.text('Diksiyon Analizini tekrarla'), findsOneWidget);
+      expect(find.text('Son Diksiyon Analizin'), findsOneWidget);
+      expect(find.text('Yeniden ölç'), findsOneWidget);
     },
   );
 }

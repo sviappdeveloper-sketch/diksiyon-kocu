@@ -17,128 +17,15 @@ class ProfileAvatarButton extends ConsumerWidget {
       padding: const EdgeInsets.only(right: 12),
       child: IconButton(
         tooltip: 'Profil',
-        onPressed: () => _showProfileSheet(context, ref, user),
-        icon: _UserAvatar(user: user, radius: 16),
+        onPressed: () => context.push('/profil'),
+        icon: UserAvatar(user: user, radius: 16),
       ),
-    );
-  }
-
-  void _showProfileSheet(BuildContext context, WidgetRef ref, AuthUser? user) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) {
-        final theme = Theme.of(sheetContext);
-        final displayName = (user?.displayName?.trim().isNotEmpty ?? false)
-            ? user!.displayName!
-            : 'Kullanıcı';
-        final email = user?.email;
-
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    _UserAvatar(user: user, radius: 24),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            displayName,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          if (email != null && email.isNotEmpty)
-                            Text(
-                              email,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                const Divider(height: 1),
-                const SizedBox(height: 12),
-                const _CoachVoicePicker(),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.of(sheetContext).pop();
-                      context.push('/seviye-testi');
-                    },
-                    icon: const Icon(Icons.graphic_eq),
-                    label: const Text('Diksiyon Analizini tekrarla'),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () async {
-                      Navigator.of(sheetContext).pop();
-                      await ref.read(authServiceProvider).signOut();
-                    },
-                    icon: const Icon(Icons.logout),
-                    label: const Text('Çıkış yap'),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.privacy_tip_outlined),
-                  title: const Text('Gizlilik Politikası'),
-                  onTap: () {
-                    Navigator.of(sheetContext).pop();
-                    context.push('/yasal/gizlilik');
-                  },
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.description_outlined),
-                  title: const Text('Kullanım Koşulları'),
-                  onTap: () {
-                    Navigator.of(sheetContext).pop();
-                    context.push('/yasal/kosullar');
-                  },
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    Icons.delete_forever_outlined,
-                    color: theme.colorScheme.error,
-                  ),
-                  title: Text(
-                    'Hesabı sil',
-                    style: TextStyle(color: theme.colorScheme.error),
-                  ),
-                  onTap: () {
-                    Navigator.of(sheetContext).pop();
-                    confirmAndDeleteAccount(context, ref);
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }
 
-class _UserAvatar extends StatelessWidget {
-  const _UserAvatar({required this.user, required this.radius});
+class UserAvatar extends StatelessWidget {
+  const UserAvatar({super.key, required this.user, required this.radius});
 
   final AuthUser? user;
   final double radius;
@@ -171,8 +58,8 @@ class _UserAvatar extends StatelessWidget {
   }
 }
 
-class _CoachVoicePicker extends ConsumerWidget {
-  const _CoachVoicePicker();
+class CoachVoicePicker extends ConsumerWidget {
+  const CoachVoicePicker({super.key});
 
   static const _sample =
       'Merhaba, ben diksiyon koçun. Birlikte sesini bir spiker gibi kullanmayı öğreneceğiz.';
