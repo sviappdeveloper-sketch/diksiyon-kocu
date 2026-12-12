@@ -27,9 +27,9 @@ enum CoachVoice {
   final String geminiVoiceName;
 
   static CoachVoice fromName(String? name) => CoachVoice.values.firstWhere(
-        (v) => v.name == name,
-        orElse: () => CoachVoice.kadin,
-      );
+    (v) => v.name == name,
+    orElse: () => CoachVoice.kadin,
+  );
 }
 
 class CoachVoiceNotifier extends Notifier<CoachVoice> {
@@ -58,8 +58,9 @@ class CoachVoiceNotifier extends Notifier<CoachVoice> {
   }
 }
 
-final coachVoiceProvider =
-    NotifierProvider<CoachVoiceNotifier, CoachVoice>(CoachVoiceNotifier.new);
+final coachVoiceProvider = NotifierProvider<CoachVoiceNotifier, CoachVoice>(
+  CoachVoiceNotifier.new,
+);
 
 class TtsException implements Exception {
   const TtsException(this.message);
@@ -93,10 +94,10 @@ class GeminiTtsService implements TtsService {
     SynthesizeFn? synthesize,
     AudioPlayer? player,
     Future<Directory> Function()? cacheDir,
-  })  : _currentVoice = currentVoice,
-        _synthesize = synthesize ?? synthesizeWithGemini,
-        _player = player ?? AudioPlayer(),
-        _cacheDir = cacheDir ?? getApplicationSupportDirectory {
+  }) : _currentVoice = currentVoice,
+       _synthesize = synthesize ?? synthesizeWithGemini,
+       _player = player ?? AudioPlayer(),
+       _cacheDir = cacheDir ?? getApplicationSupportDirectory {
     _stateSub = _player.playerStateStream.listen((state) {
       final done = state.processingState == ProcessingState.completed;
       if (done) {
@@ -199,8 +200,29 @@ String fnv1a64(String input) {
 
 /// Calls the Gemini TTS model; returns WAV bytes (24 kHz, 16-bit, mono).
 Future<Uint8List> synthesizeWithGemini(String text, CoachVoice voice) async {
+  Object? lastError;
+  for (final modelName in AiConfig.ttsModelFallbacks) {
+    try {
+      final bytes = await _synthesizeWith(modelName, text, voice);
+      if (bytes != null) return bytes;
+    } on FirebaseAIException catch (e) {
+      lastError = e;
+      if (!AiConfig.shouldTryNextModel(e.message)) rethrow;
+    } on TimeoutException catch (e) {
+      lastError = e;
+    }
+  }
+  if (lastError != null) throw lastError;
+  throw const TtsException('Ses üretilemedi.');
+}
+
+Future<Uint8List?> _synthesizeWith(
+  String modelName,
+  String text,
+  CoachVoice voice,
+) async {
   final model = FirebaseAI.googleAI().generativeModel(
-    model: AiConfig.ttsModel,
+    model: modelName,
     generationConfig: GenerationConfig(
       responseModalities: [ResponseModalities.audio],
       speechConfig: SpeechConfig(
@@ -209,17 +231,20 @@ Future<Uint8List> synthesizeWithGemini(String text, CoachVoice voice) async {
       ),
     ),
   );
-  final response = await model.generateContent([
-    Content.multi([
-      TextPart(
-        text,
-        speechMetadata: SpeechMetadata(
-          style: 'Deneyimli bir Türk haber spikeri gibi; net, doğal, '
-              'ölçülü bir tempoyla ve İstanbul Türkçesi diksiyonuyla',
-        ),
-      ),
-    ]),
-  ]);
+  final response = await model
+      .generateContent([
+        Content.multi([
+          TextPart(
+            text,
+            speechMetadata: SpeechMetadata(
+              style:
+                  'Deneyimli bir Türk haber spikeri gibi; net, doğal, '
+                  'ölçülü bir tempoyla ve İstanbul Türkçesi diksiyonuyla',
+            ),
+          ),
+        ]),
+      ])
+      .timeout(AiConfig.requestTimeout);
   for (final candidate in response.candidates) {
     for (final part in candidate.content.parts) {
       if (part is InlineDataPart && part.mimeType.startsWith('audio/')) {
@@ -227,7 +252,7 @@ Future<Uint8List> synthesizeWithGemini(String text, CoachVoice voice) async {
       }
     }
   }
-  throw const TtsException('Ses üretilemedi.');
+  return null;
 }
 
 // App-wide singleton: an autoDispose provider that is only `read` is
