@@ -32,14 +32,14 @@ class _MemoryAssetBundle extends CachingAssetBundle {
 }
 
 CurriculumRepository _testCurriculum() => CurriculumRepository(
-      bundle: _MemoryAssetBundle(
-        File(CurriculumRepository.assetPath).readAsStringSync(),
-      ),
-    );
+  bundle: _MemoryAssetBundle(
+    File(CurriculumRepository.assetPath).readAsStringSync(),
+  ),
+);
 
 class _FakeAuthService implements AuthService {
   _FakeAuthService({AuthUser? initialUser, this.signInError})
-      : _currentUser = initialUser;
+    : _currentUser = initialUser;
 
   final _controller = StreamController<AuthUser?>.broadcast();
   AuthUser? _currentUser;
@@ -89,15 +89,18 @@ void main() {
         overrides: [
           authServiceProvider.overrideWithValue(fakeAuth),
           curriculumRepositoryProvider.overrideWithValue(_testCurriculum()),
-          currentUserProfileProvider.overrideWith(
-            (ref) => Stream.value(null),
-          ),
+          currentUserProfileProvider.overrideWith((ref) => Stream.value(null)),
         ],
         child: const DiksiyonKocuApp(),
       ),
     );
     await tester.pumpAndSettle();
 
+    // Splash → Ana menü with guest tour, Google and e-mail options.
+    expect(find.text('Gezinmek istiyorum'), findsOneWidget);
+    expect(find.text('E-posta ile üye ol'), findsOneWidget);
+    // Sign in with Apple is offered only on Apple platforms.
+    expect(find.text('Apple ile giriş yap'), findsNothing);
     expect(find.text('Diksiyon Koçu'), findsOneWidget);
     expect(
       find.text('Sesini bir spiker gibi kullanmayı öğren.'),
@@ -127,9 +130,7 @@ void main() {
         overrides: [
           authServiceProvider.overrideWithValue(fakeAuth),
           curriculumRepositoryProvider.overrideWithValue(_testCurriculum()),
-          currentUserProfileProvider.overrideWith(
-            (ref) => Stream.value(null),
-          ),
+          currentUserProfileProvider.overrideWith((ref) => Stream.value(null)),
         ],
         child: const DiksiyonKocuApp(),
       ),
@@ -160,7 +161,7 @@ void main() {
         ProviderScope(
           overrides: [
             authServiceProvider.overrideWithValue(fakeAuth),
-          curriculumRepositoryProvider.overrideWithValue(_testCurriculum()),
+            curriculumRepositoryProvider.overrideWithValue(_testCurriculum()),
             currentUserProfileProvider.overrideWith(
               (ref) => Stream.value(
                 UserProfile.initial(uid: 'uid-1', placementDone: true),
@@ -215,6 +216,7 @@ void main() {
 
       expect(find.text('Ayşe Yılmaz'), findsOneWidget);
       expect(find.text('Çıkış yap'), findsOneWidget);
+      expect(find.text('Hesabı sil'), findsOneWidget);
 
       await tester.tap(find.text('Çıkış yap'));
       await tester.pumpAndSettle();

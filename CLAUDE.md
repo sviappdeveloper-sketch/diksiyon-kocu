@@ -33,5 +33,7 @@ Eski plan: 1 iskelet → 2 Firebase/giriş → 3 içerik ve Dersler sekmesi → 
 - 2026-12-11: test-5 cihazda: kayıt çalışıyor, kota kontrolü geçiyor (kurallar yayında) ama 3 analizde de FirebaseAIException. PR #27: debug'da teknik ayrıntı + model yedekleri (3.8→3.6→2.5 flash). test-6 gönderildi; kullanıcının hata ayrıntısını iletmesi bekleniyor.
 - 2026-12-12: claude/ifade-duzeltici: hafta detayı sayfası kaydırılabilir yapıldı (küçük ekranda 37 px taşma), #10 İfade Düzeltici (/ifade; yazılı+sesli, diff, spiker hali + TTS + Şimdi sen oku, cihazda son 20 geçmiş). Kullanıcı Antigravity işçisinin kullanılabileceğini söyledi.
 
+- 2026-12-12: Açılış (SVI App efektli splash), Ana menü (Gezinmek istiyorum turu, Apple [yalnız iOS]/Google/e-posta üyelik), Seviye Belirleme (10 soru + 3 tek seferlik dinleme; skor sesli analizle %25 harmanlanır, tüm metinler atlanırsa tek başına belirler), hesabı sil, gizlilik/koşullar, AI onayı, mağaza düzeltmeleri. Mağaza yapılacakları: docs/MAGAZA-KONTROL.md. Dinleme kayıtları gelene kadar Gemini TTS okur.
+
 ## Bekleyen işler
 - Sıradaki: #8 İlerleme, #11 App Check. Kamera önizlemesi Stüdyo'da henüz yok.

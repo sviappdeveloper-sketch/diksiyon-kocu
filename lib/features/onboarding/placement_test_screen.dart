@@ -10,6 +10,7 @@ import '../../core/data/level_calculator.dart';
 import '../../core/data/models/curriculum.dart';
 import '../../core/data/models/diagnosis_report.dart';
 import '../../core/data/models/evaluation_result.dart';
+import '../../core/data/user_repository.dart';
 import '../auth/auth_service.dart';
 import '../practice/practice_screen.dart';
 import 'onboarding_providers.dart';
@@ -55,8 +56,16 @@ class _PlacementTestScreenState extends ConsumerState<PlacementTestScreen> {
       _finalError = null;
     });
 
-    final summary = LevelCalculator.summarizePlacement(
-      _completedItems.map((entry) => entry.result).toList(growable: false),
+    final quiz =
+        ref.read(levelQuizResultProvider) ??
+        ref.read(currentUserProfileProvider).value?.levelQuiz;
+    final summary = LevelCalculator.blendWithQuiz(
+      LevelCalculator.summarizePlacement(
+        _completedItems.map((entry) => entry.result).toList(growable: false),
+      ),
+      itemCount: _completedItems.length,
+      quizScore: quiz?.score,
+      quizWeaknesses: quiz?.weaknesses ?? const [],
     );
     final curriculum = await ref.read(curriculumProvider.future);
     final levelName = curriculum.levels
@@ -73,7 +82,9 @@ class _PlacementTestScreenState extends ConsumerState<PlacementTestScreen> {
     final hasAnyResult = _completedItems.any((e) => e.result != null);
     if (hasAnyResult) {
       try {
-        report = await ref.read(diagnosisServiceProvider).diagnose(
+        report = await ref
+            .read(diagnosisServiceProvider)
+            .diagnose(
               uid: user.uid,
               resultsByFormat: {
                 for (final e in _completedItems)
@@ -111,8 +122,7 @@ class _PlacementTestScreenState extends ConsumerState<PlacementTestScreen> {
       );
       if (!mounted) return;
       setState(() {
-        _finalError =
-            'Analiz kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.';
+        _finalError = 'Analiz kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.';
       });
     }
   }
@@ -122,9 +132,8 @@ class _PlacementTestScreenState extends ConsumerState<PlacementTestScreen> {
     final curriculumAsync = ref.watch(curriculumProvider);
 
     return curriculumAsync.when(
-      loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (_, _) => Scaffold(
         appBar: AppBar(title: const Text('Diksiyon Analizi')),
         body: Center(
@@ -212,9 +221,8 @@ class _PlacementTestScreenState extends ConsumerState<PlacementTestScreen> {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     stepTitle,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
               ),
@@ -287,7 +295,9 @@ class _IntroView extends StatelessWidget {
             const ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(Icons.volume_off_outlined),
-              title: Text('Sessiz bir ortam seç, telefonu ağzına 20–30 cm uzakta tut.'),
+              title: Text(
+                'Sessiz bir ortam seç, telefonu ağzına 20–30 cm uzakta tut.',
+              ),
             ),
             const SizedBox(height: 16),
             FilledButton.icon(
@@ -305,11 +315,11 @@ class _IntroView extends StatelessWidget {
   }
 
   static IconData _formatIcon(String? format) => switch (format) {
-        'anlati' => Icons.auto_stories_outlined,
-        'haber' => Icons.live_tv_outlined,
-        'tekerleme' => Icons.bolt_outlined,
-        _ => Icons.record_voice_over_outlined,
-      };
+    'anlati' => Icons.auto_stories_outlined,
+    'haber' => Icons.live_tv_outlined,
+    'tekerleme' => Icons.bolt_outlined,
+    _ => Icons.record_voice_over_outlined,
+  };
 }
 
 class _PreviousResultBanner extends StatelessWidget {

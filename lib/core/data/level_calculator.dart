@@ -200,4 +200,35 @@ abstract final class LevelCalculator {
       skippedCount: skippedCount,
     );
   }
+
+  /// Weight of the multiple-choice/listening test in the final level when
+  /// at least one text was recorded and evaluated.
+  static const double quizWeight = 0.25;
+
+  /// Combines the voice analysis with the Seviye Belirleme test.
+  /// If every text was skipped the quiz alone decides the level, and its
+  /// weaknesses are used.
+  static PlacementSummary blendWithQuiz(
+    PlacementSummary voice, {
+    required int itemCount,
+    double? quizScore,
+    List<String> quizWeaknesses = const [],
+  }) {
+    if (quizScore == null) return voice;
+    final allSkipped = itemCount > 0 && voice.skippedCount >= itemCount;
+    final score = allSkipped
+        ? quizScore
+        : voice.levelScore * (1 - quizWeight) + quizScore * quizWeight;
+    final rounded = (score * 10).round() / 10;
+    return PlacementSummary(
+      level: levelFor(rounded),
+      levelScore: rounded,
+      weaknesses: allSkipped && quizWeaknesses.isNotEmpty
+          ? quizWeaknesses.take(3).toList(growable: false)
+          : voice.weaknesses,
+      strengths: voice.strengths,
+      scoreAverages: voice.scoreAverages,
+      skippedCount: voice.skippedCount,
+    );
+  }
 }

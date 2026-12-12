@@ -5,11 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import '../core/data/models/user_profile.dart';
 import '../core/data/user_repository.dart';
 import '../features/auth/auth_service.dart';
-import '../features/auth/login_screen.dart';
+import '../features/auth/email_auth_screen.dart';
+import '../features/auth/main_menu_screen.dart';
 import '../features/auth/profile_avatar_button.dart';
 import '../features/lessons/lesson_screen.dart';
 import '../features/lessons/lessons_screen.dart';
 import '../features/lessons/module_lessons_screen.dart';
+import '../features/legal/legal_screen.dart';
+import '../features/onboarding/level_quiz_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/corrector/corrector_screen.dart';
 import '../features/home/home_screen.dart';
@@ -18,7 +21,9 @@ import '../features/onboarding/placement_test_screen.dart';
 import '../features/practice/exercise_screen.dart';
 import '../features/practice/feedback_screen.dart';
 import '../features/practice/practice_screen.dart';
+import '../features/splash/splash_screen.dart';
 import '../features/studio/studio_screen.dart';
+import '../features/tour/tour_screen.dart';
 
 class _RouterRefreshNotifier extends ChangeNotifier {
   void refresh() => notifyListeners();
@@ -35,20 +40,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   ref.onDispose(refreshNotifier.dispose);
 
   final router = GoRouter(
-    initialLocation: '/bugun',
+    initialLocation: '/',
     refreshListenable: refreshNotifier,
     redirect: (context, state) {
+      final location = state.matchedLocation;
+      // The intro and the legal pages are always reachable.
+      if (location == '/' || location.startsWith('/yasal/')) return null;
+
       final authState = ref.read(authStateProvider);
       if (authState.isLoading && !authState.hasValue) {
         return null;
       }
 
       final isSignedIn = authState.value != null;
-      final location = state.matchedLocation;
-      final isOnLogin = location == '/giris';
+      const guestPages = {'/menu', '/tur', '/eposta'};
+      final isGuestPage = guestPages.contains(location);
 
       if (!isSignedIn) {
-        return isOnLogin ? null : '/giris';
+        return isGuestPage ? null : '/menu';
       }
 
       final profileState = ref.read(currentUserProfileProvider);
@@ -56,7 +65,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return null;
       }
       final profile = profileState.value;
-      final isOnOnboardingFlow = location == '/onboarding' ||
+      final isOnOnboardingFlow =
+          location == '/onboarding' ||
+          location == '/seviye-testi' ||
           location == '/placement' ||
           location.startsWith('/rapor/');
 
@@ -66,15 +77,32 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return isOnOnboardingFlow ? null : '/onboarding';
       }
 
-      if (isOnLogin || location == '/onboarding') {
+      if (isGuestPage || location == '/onboarding') {
         return '/bugun';
       }
       return null;
     },
     routes: [
+      GoRoute(path: '/', builder: (context, state) => const SplashScreen()),
       GoRoute(
-        path: '/giris',
-        builder: (context, state) => const LoginScreen(),
+        path: '/menu',
+        builder: (context, state) => const MainMenuScreen(),
+      ),
+      GoRoute(path: '/tur', builder: (context, state) => const TourScreen()),
+      GoRoute(
+        path: '/eposta',
+        builder: (context, state) => EmailAuthScreen(
+          signUp: state.uri.queryParameters['mod'] != 'giris',
+        ),
+      ),
+      GoRoute(
+        path: '/yasal/:doc',
+        builder: (context, state) =>
+            LegalScreen(doc: state.pathParameters['doc']!),
+      ),
+      GoRoute(
+        path: '/seviye-testi',
+        builder: (context, state) => const LevelQuizScreen(),
       ),
       GoRoute(
         path: '/onboarding',
@@ -123,8 +151,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/bugun',
-                builder: (context, state) =>
-                    const HomeScreen(),
+                builder: (context, state) => const HomeScreen(),
               ),
             ],
           ),
@@ -156,8 +183,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/studyo',
-                builder: (context, state) =>
-                    const StudioScreen(),
+                builder: (context, state) => const StudioScreen(),
               ),
             ],
           ),
@@ -165,8 +191,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/ilerleme',
-                builder: (context, state) =>
-                    const _TabPlaceholderScreen(
+                builder: (context, state) => const _TabPlaceholderScreen(
                   title: 'İlerleme',
                   icon: Icons.insights_outlined,
                   description:
@@ -203,22 +228,10 @@ class _AppShell extends StatelessWidget {
           );
         },
         destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.today),
-            label: 'Bugün',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.school),
-            label: 'Dersler',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.videocam),
-            label: 'Stüdyo',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.insights),
-            label: 'İlerleme',
-          ),
+          NavigationDestination(icon: Icon(Icons.today), label: 'Bugün'),
+          NavigationDestination(icon: Icon(Icons.school), label: 'Dersler'),
+          NavigationDestination(icon: Icon(Icons.videocam), label: 'Stüdyo'),
+          NavigationDestination(icon: Icon(Icons.insights), label: 'İlerleme'),
         ],
       ),
     );
