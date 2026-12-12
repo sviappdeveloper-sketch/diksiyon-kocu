@@ -173,7 +173,7 @@ class _HowItWorksPage extends StatelessWidget {
           n: 1,
           title: 'Seviye Belirleme',
           text:
-              '10 çoktan seçmeli soru ve 3 dinleme sorusuyla hedefini, '
+              '10 kısa soru ve 3 dinleme sorusuyla hedefini, '
               'eksiklerini ve kulağını ölçeriz.',
         ),
         _Step(

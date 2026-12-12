@@ -219,7 +219,7 @@ class _ProgramSectionState extends ConsumerState<ProgramSection> {
           weekOver: weekOver,
           error: _error,
           onNextWeek: () => _build(nextWeek: true),
-          onNewAnalysis: () => context.push('/placement'),
+          onNewAnalysis: () => context.push('/seviye-testi'),
         ),
         const SizedBox(height: 16),
         _WeekStrip(plan: plan, curriculum: curriculum),

@@ -107,59 +107,61 @@ void main() {
   });
 
   group('LevelCalculator.summarizePlacement', () {
-    test('computes level and 3 lowest weakness keys, treating skipped as 30',
-        () {
-      final results = <EvaluationResult?>[
-        _makeResult(
-          overall: 70,
-          telaffuz: 50,
-          vurgu: 55,
-          tonlama: 60,
-          durak: 80,
-          hiz: 85,
-          netlik: 90,
-          akicilik: 75,
-        ),
-        _makeResult(
-          overall: 80,
-          telaffuz: 60,
-          vurgu: 65,
-          tonlama: 62,
-          durak: 82,
-          hiz: 88,
-          netlik: 92,
-          akicilik: 78,
-        ),
-        null, // skipped -> counts as 30
-        _makeResult(
-          overall: 75,
-          telaffuz: 55,
-          vurgu: 60,
-          tonlama: 65,
-          durak: 84,
-          hiz: 86,
-          netlik: 88,
-          akicilik: 80,
-        ),
-        _makeResult(
-          overall: 75,
-          telaffuz: 55,
-          vurgu: 60,
-          tonlama: 63,
-          durak: 84,
-          hiz: 86,
-          netlik: 90,
-          akicilik: 82,
-        ),
-      ];
+    test(
+      'computes level and 3 lowest weakness keys, treating skipped as 30',
+      () {
+        final results = <EvaluationResult?>[
+          _makeResult(
+            overall: 70,
+            telaffuz: 50,
+            vurgu: 55,
+            tonlama: 60,
+            durak: 80,
+            hiz: 85,
+            netlik: 90,
+            akicilik: 75,
+          ),
+          _makeResult(
+            overall: 80,
+            telaffuz: 60,
+            vurgu: 65,
+            tonlama: 62,
+            durak: 82,
+            hiz: 88,
+            netlik: 92,
+            akicilik: 78,
+          ),
+          null, // skipped -> counts as 30
+          _makeResult(
+            overall: 75,
+            telaffuz: 55,
+            vurgu: 60,
+            tonlama: 65,
+            durak: 84,
+            hiz: 86,
+            netlik: 88,
+            akicilik: 80,
+          ),
+          _makeResult(
+            overall: 75,
+            telaffuz: 55,
+            vurgu: 60,
+            tonlama: 63,
+            durak: 84,
+            hiz: 86,
+            netlik: 90,
+            akicilik: 82,
+          ),
+        ];
 
-      final summary = LevelCalculator.summarizePlacement(results);
-      // (70 + 80 + 30 + 75 + 75) / 5 = 66.0 -> Level 3 (Orta)
-      expect(summary.levelScore, 66.0);
-      expect(summary.level, 3);
-      expect(summary.skippedCount, 1);
-      expect(summary.weaknesses, ['telaffuz', 'vurgu', 'tonlama']);
-      expect(summary.strengths.first, 'netlik');
-    });
+        final summary = LevelCalculator.summarizePlacement(results);
+        // (70 + 80 + 30 + 75 + 75) / 5 = 66.0 -> Level 3 (Orta)
+        expect(summary.levelScore, 66.0);
+        expect(summary.level, 3);
+        expect(summary.skippedCount, 1);
+        expect(summary.weaknesses, ['telaffuz', 'vurgu', 'tonlama']);
+        expect(summary.strengths.first, 'netlik');
+      },
+    );
   });
 }

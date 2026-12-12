@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/fixed_action_layout.dart';
 import '../../core/audio/listening_audio.dart';
 import '../../core/data/curriculum_repository.dart';
 import '../../core/data/level_calculator.dart';
@@ -26,8 +27,8 @@ class _LevelQuizScreenState extends ConsumerState<LevelQuizScreen> {
 
   bool _started = false;
   int _index = 0;
-  int? _selected;
-  final Map<String, int> _answers = {};
+  final Set<int> _selected = {};
+  final Map<String, List<int>> _answers = {};
   final Map<String, _ClipState> _clips = {};
   LevelQuizResult? _result;
   bool _saving = false;
@@ -40,6 +41,12 @@ class _LevelQuizScreenState extends ConsumerState<LevelQuizScreen> {
   void initState() {
     super.initState();
     _audio = ref.read(listeningAudioProvider);
+    // Generate the listening clips while the user answers the questions.
+    _audio.prefetch([
+      for (final q in _questions)
+        if (q.kind == QuizKind.listening)
+          (asset: q.audioAsset, text: q.audioText ?? ''),
+    ]);
   }
 
   @override
@@ -55,7 +62,7 @@ class _LevelQuizScreenState extends ConsumerState<LevelQuizScreen> {
     if (state == _ClipState.playing || state == _ClipState.played) return;
     setState(() => _clips[q.id] = _ClipState.playing);
     try {
-      await _audio.play(asset: q.audioAsset, text: q.audioText ?? '');
+      await _audio.play((asset: q.audioAsset, text: q.audioText ?? ''));
       if (!mounted) return;
       setState(() => _clips[q.id] = _ClipState.played);
     } catch (error, stackTrace) {
@@ -75,15 +82,38 @@ class _LevelQuizScreenState extends ConsumerState<LevelQuizScreen> {
     setState(() => _clips[_question.id] = _ClipState.played);
   }
 
+  void _toggle(int i) {
+    setState(() {
+      if (_question.multi) {
+        if (!_selected.remove(i)) _selected.add(i);
+      } else {
+        _selected
+          ..clear()
+          ..add(i);
+      }
+    });
+  }
+
+  void _goTo(int index) {
+    _selected
+      ..clear()
+      ..addAll(_answers[_questions[index].id] ?? const []);
+    _index = index;
+  }
+
+  void _back() {
+    if (_index == 0) return;
+    if (_selected.isNotEmpty) {
+      _answers[_question.id] = (_selected.toList()..sort());
+    }
+    setState(() => _goTo(_index - 1));
+  }
+
   Future<void> _next() async {
-    final selected = _selected;
-    if (selected == null) return;
-    _answers[_question.id] = selected;
+    if (_selected.isEmpty) return;
+    _answers[_question.id] = (_selected.toList()..sort());
     if (_index + 1 < _questions.length) {
-      setState(() {
-        _index++;
-        _selected = null;
-      });
+      setState(() => _goTo(_index + 1));
       return;
     }
     final result = LevelQuiz.score(_answers);
@@ -133,7 +163,7 @@ class _LevelQuizScreenState extends ConsumerState<LevelQuizScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text('Seviye Belirleme (${_index + 1}/$total)'),
-        automaticallyImplyLeading: false,
+        automaticallyImplyLeading: context.canPop(),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(4),
           child: LinearProgressIndicator(value: (_index + 1) / total),
@@ -160,6 +190,15 @@ class _LevelQuizScreenState extends ConsumerState<LevelQuizScreen> {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
+                  if (q.multi) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      'Birden fazla seçebilirsin.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ],
                   if (q.hint != null) ...[
                     const SizedBox(height: 6),
                     Text(
@@ -180,20 +219,38 @@ class _LevelQuizScreenState extends ConsumerState<LevelQuizScreen> {
                     for (var i = 0; i < q.options.length; i++)
                       _OptionTile(
                         text: q.options[i].text,
-                        selected: _selected == i,
-                        onTap: () => setState(() => _selected = i),
+                        selected: _selected.contains(i),
+                        multi: q.multi,
+                        onTap: () => _toggle(i),
                       ),
                 ],
               ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-              child: FilledButton(
-                onPressed: _selected == null ? null : _next,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                ),
-                child: Text(_index + 1 == total ? 'Sonucu gör' : 'İleri'),
+              child: Row(
+                children: [
+                  if (_index > 0) ...[
+                    OutlinedButton.icon(
+                      onPressed: _back,
+                      icon: const Icon(Icons.arrow_back),
+                      label: const Text('Geri'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 52),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _selected.isEmpty ? null : _next,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                      ),
+                      child: Text(_index + 1 == total ? 'Sonucu gör' : 'İleri'),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -214,56 +271,50 @@ class _QuizIntro extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Seviye Belirleme'),
-        automaticallyImplyLeading: false,
+        automaticallyImplyLeading: context.canPop(),
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            Text(
-              'Önce seni tanıyalım',
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Hedefin, eksiklerin ve güçlü yanların için 10 kısa soru, '
-              'ardından kulağını ölçen 3 dinleme sorusu var. Sonunda '
-              'seviyeni gösterip sesli analize geçeceğiz.',
-              style: theme.textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 16),
-            const ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.checklist_rtl),
-              title: Text('10 çoktan seçmeli soru'),
-            ),
-            const ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.headphones),
-              title: Text('3 dinleme sorusu'),
-              subtitle: Text(
-                'Her kayıt yalnızca bir kez dinlenebilir. Kulaklık takman '
-                've sesi açman önerilir.',
-              ),
-            ),
-            const ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.timer_outlined),
-              title: Text('Yaklaşık 3 dakika'),
-            ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: onStart,
-              icon: const Icon(Icons.play_arrow),
-              label: const Text('Teste başla'),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(54),
-              ),
-            ),
-          ],
+      body: FixedActionLayout(
+        action: FilledButton.icon(
+          onPressed: onStart,
+          icon: const Icon(Icons.play_arrow),
+          label: const Text('Teste başla'),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
         ),
+        children: [
+          Text(
+            'Önce seni tanıyalım',
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Hedefin, eksiklerin ve güçlü yanların için 10 kısa soru, '
+            'ardından kulağını ölçen 3 dinleme sorusu var. Sonunda '
+            'seviyeni gösterip sesli analize geçeceğiz.',
+            style: theme.textTheme.bodyLarge,
+          ),
+          const SizedBox(height: 16),
+          const ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.checklist_rtl),
+            title: Text('10 kısa soru'),
+          ),
+          const ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.headphones),
+            title: Text('3 dinleme sorusu'),
+            subtitle: Text(
+              'Her kayıt yalnızca bir kez dinlenebilir. Kulaklık takman '
+              've sesi açman önerilir.',
+            ),
+          ),
+          const ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.timer_outlined),
+            title: Text('Yaklaşık 3 dakika'),
+          ),
+        ],
       ),
     );
   }
@@ -331,10 +382,12 @@ class _OptionTile extends StatelessWidget {
     required this.text,
     required this.selected,
     required this.onTap,
+    this.multi = false,
   });
 
   final String text;
   final bool selected;
+  final bool multi;
   final VoidCallback onTap;
 
   @override
@@ -359,9 +412,13 @@ class _OptionTile extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  selected
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
+                  multi
+                      ? (selected
+                            ? Icons.check_box
+                            : Icons.check_box_outline_blank)
+                      : (selected
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_unchecked),
                   color: selected ? scheme.primary : scheme.outline,
                 ),
                 const SizedBox(width: 12),
@@ -393,84 +450,82 @@ class _QuizResultView extends ConsumerWidget {
         title: const Text('Seviyen'),
         automaticallyImplyLeading: false,
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            Center(
-              child: CircleAvatar(
-                radius: 44,
-                backgroundColor: theme.colorScheme.primary,
-                child: Text(
-                  '${result.level}',
-                  style: theme.textTheme.displaySmall?.copyWith(
-                    color: theme.colorScheme.onPrimary,
-                    fontWeight: FontWeight.w800,
-                  ),
+      body: FixedActionLayout(
+        action: FilledButton.icon(
+          onPressed: saving
+              ? null
+              : () => context.canPop()
+                  ? context.pushReplacement('/placement')
+                  : context.go('/placement'),
+          icon: const Icon(Icons.mic),
+          label: const Text('Sesli analize geç'),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+        ),
+        children: [
+          Center(
+            child: CircleAvatar(
+              radius: 44,
+              backgroundColor: theme.colorScheme.primary,
+              child: Text(
+                '${result.level}',
+                style: theme.textTheme.displaySmall?.copyWith(
+                  color: theme.colorScheme.onPrimary,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            level?.name ?? 'Seviye ${result.level}',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          if (level != null) ...[
+            const SizedBox(height: 6),
             Text(
-              level?.name ?? 'Seviye ${result.level}',
+              level.description,
               textAlign: TextAlign.center,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            if (level != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                level.description,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge,
-              ),
-            ],
-            const SizedBox(height: 20),
-            Card(
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.quiz_outlined),
-                    title: const Text('Bilgi soruları'),
-                    trailing: Text('${result.knowledgeCorrect}/5'),
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.headphones),
-                    title: const Text('Dinleme'),
-                    trailing: Text('${result.listeningCorrect}/3'),
-                  ),
-                  if (result.weaknesses.isNotEmpty)
-                    ListTile(
-                      leading: const Icon(Icons.flag_outlined),
-                      title: const Text('Odaklanacağımız alanlar'),
-                      subtitle: Text(
-                        result.weaknesses
-                            .map(LevelCalculator.labelForScoreKey)
-                            .join(', '),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Şimdi 3 kısa metni sesli okuyacaksın. Yapay zekâ kaydını '
-              'dinleyip seviyeni kesinleştirecek ve sana özel programı '
-              'hazırlayacak.',
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 20),
-            FilledButton.icon(
-              onPressed: saving ? null : () => context.go('/placement'),
-              icon: const Icon(Icons.mic),
-              label: const Text('Sesli analize geç'),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(54),
-              ),
+              style: theme.textTheme.bodyLarge,
             ),
           ],
-        ),
+          const SizedBox(height: 20),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.quiz_outlined),
+                  title: const Text('Bilgi soruları'),
+                  trailing: Text('${result.knowledgeCorrect}/5'),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.headphones),
+                  title: const Text('Dinleme'),
+                  trailing: Text('${result.listeningCorrect}/3'),
+                ),
+                if (result.weaknesses.isNotEmpty)
+                  ListTile(
+                    leading: const Icon(Icons.flag_outlined),
+                    title: const Text('Odaklanacağımız alanlar'),
+                    subtitle: Text(
+                      result.weaknesses
+                          .map(LevelCalculator.labelForScoreKey)
+                          .join(', '),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Şimdi 3 kısa metni sesli okuyacaksın. Yapay zekâ kaydını '
+            'dinleyip seviyeni kesinleştirecek ve sana özel programı '
+            'hazırlayacak.',
+            style: theme.textTheme.bodyMedium,
+          ),
+        ],
       ),
     );
   }

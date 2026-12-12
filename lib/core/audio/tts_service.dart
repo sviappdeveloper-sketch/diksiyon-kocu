@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ai/ai_config.dart';
+import 'wav_utils.dart';
 
 /// Voice the user picked for every in-app listening.
 enum CoachVoice {
@@ -166,7 +167,7 @@ class GeminiTtsService implements TtsService {
     final base = await _cacheDir();
     final dir = Directory('${base.path}${Platform.pathSeparator}tts_cache');
     if (!await dir.exists()) await dir.create(recursive: true);
-    final key = fnv1a64('${voice.name}|$text');
+    final key = fnv1a64('v2|${voice.name}|$text');
     return File('${dir.path}${Platform.pathSeparator}$key.wav');
   }
 
@@ -222,7 +223,7 @@ Future<Uint8List> synthesizeWithGemini(String text, CoachVoice voice) async {
   for (final candidate in response.candidates) {
     for (final part in candidate.content.parts) {
       if (part is InlineDataPart && part.mimeType.startsWith('audio/')) {
-        return part.bytes;
+        return padSpeechAudio(part.bytes, mimeType: part.mimeType);
       }
     }
   }

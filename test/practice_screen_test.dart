@@ -155,9 +155,8 @@ class _SignedInAuth implements AuthService {
   const _SignedInAuth();
 
   @override
-  Stream<AuthUser?> authStateChanges() => Stream.value(
-        const AuthUser(uid: 'u1', displayName: 'Spiker'),
-      );
+  Stream<AuthUser?> authStateChanges() =>
+      Stream.value(const AuthUser(uid: 'u1', displayName: 'Spiker'));
 
   @override
   Future<AuthUser?> signInWithGoogle() async => null;
@@ -226,9 +225,8 @@ Widget _wrapPractice({
       ),
       GoRoute(
         path: '/feedback',
-        builder: (context, state) => FeedbackScreen(
-          args: state.extra! as FeedbackScreenArgs,
-        ),
+        builder: (context, state) =>
+            FeedbackScreen(args: state.extra! as FeedbackScreenArgs),
       ),
     ],
   );
@@ -291,15 +289,16 @@ void main() {
           tts: tts,
           permission: permission,
           aiService: _FakeAiService(completer: evalCompleter),
-          saveSession: ({
-            required String uid,
-            required String exerciseId,
-            String? lessonId,
-            required String type,
-            required EvaluationResult result,
-          }) async {
-            savedSessions++;
-          },
+          saveSession:
+              ({
+                required String uid,
+                required String exerciseId,
+                String? lessonId,
+                required String type,
+                required EvaluationResult result,
+              }) async {
+                savedSessions++;
+              },
         ),
       );
       await tester.pumpAndSettle();
@@ -361,48 +360,50 @@ void main() {
     },
   );
 
-  testWidgets('Daily limit error shows friendly Turkish message without crash',
-      (WidgetTester tester) async {
-    final recorder = FakeRecorderService();
-    final player = FakePlayerService();
-    final tts = FakeTtsService();
-    final permission = FakePermissionService(
-      MicrophonePermissionState.granted,
-    );
+  testWidgets(
+    'Daily limit error shows friendly Turkish message without crash',
+    (WidgetTester tester) async {
+      final recorder = FakeRecorderService();
+      final player = FakePlayerService();
+      final tts = FakeTtsService();
+      final permission = FakePermissionService(
+        MicrophonePermissionState.granted,
+      );
 
-    const exercise = Exercise(
-      id: 'read-2',
-      type: ExerciseType.read,
-      instruction: 'Oku.',
-      text: 'Deneme metni.',
-      focus: ['netlik'],
-    );
+      const exercise = Exercise(
+        id: 'read-2',
+        type: ExerciseType.read,
+        instruction: 'Oku.',
+        text: 'Deneme metni.',
+        focus: ['netlik'],
+      );
 
-    await tester.pumpWidget(
-      _wrapPractice(
-        exercise: exercise,
-        recorder: recorder,
-        player: player,
-        tts: tts,
-        permission: permission,
-        aiService: _FakeAiService(error: const DailyLimitReachedException()),
-      ),
-    );
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        _wrapPractice(
+          exercise: exercise,
+          recorder: recorder,
+          player: player,
+          tts: tts,
+          permission: permission,
+          aiService: _FakeAiService(error: const DailyLimitReachedException()),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.mic));
-    await tester.pump();
-    await tester.tap(find.byIcon(Icons.stop));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.mic));
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.stop));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Değerlendir'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Değerlendir'));
+      await tester.pumpAndSettle();
 
-    expect(
-      find.text('Bugünlük yapay zekâ hakkın doldu, yarın devam!'),
-      findsOneWidget,
-    );
-  });
+      expect(
+        find.text('Bugünlük yapay zekâ hakkın doldu, yarın devam!'),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets('Repeat exercise requires pressing Dinle before recording', (
     WidgetTester tester,
@@ -410,9 +411,7 @@ void main() {
     final recorder = FakeRecorderService();
     final player = FakePlayerService();
     final tts = FakeTtsService();
-    final permission = FakePermissionService(
-      MicrophonePermissionState.granted,
-    );
+    final permission = FakePermissionService(MicrophonePermissionState.granted);
 
     const exercise = Exercise(
       id: 'repeat-1',
@@ -457,9 +456,7 @@ void main() {
     final recorder = FakeRecorderService();
     final player = FakePlayerService();
     final tts = FakeTtsService();
-    final permission = FakePermissionService(
-      MicrophonePermissionState.granted,
-    );
+    final permission = FakePermissionService(MicrophonePermissionState.granted);
 
     const exercise = Exercise(
       id: 'free-1',

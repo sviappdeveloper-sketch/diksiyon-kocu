@@ -34,10 +34,7 @@ void main() {
     expect(report.defects.first.title, 'Yumuşak g');
     expect(report.defects.first.severityLabel, 'Yüksek');
     expect(report.recommendedModuleIds, ['unsuzler', 'durak']);
-    expect(
-      DiagnosisReport.fromJson(report.toJson()).defects.length,
-      2,
-    );
+    expect(DiagnosisReport.fromJson(report.toJson()).defects.length, 2);
   });
 
   test('DiagnosisReport without headline is rejected', () {
@@ -51,7 +48,12 @@ void main() {
     final plan = TrainingPlan.fromAiJson(
       {
         'weeks': [
-          {'week': 1, 'theme': 'Temel', 'goal': 'g', 'moduleIds': ['nefes', 'x']},
+          {
+            'week': 1,
+            'theme': 'Temel',
+            'goal': 'g',
+            'moduleIds': ['nefes', 'x'],
+          },
         ],
         'weekGoal': 'Hedef',
         'days': [

@@ -39,23 +39,26 @@ void main() {
       expect(curriculum.levels.last.name, 'Spiker');
     });
 
-    test('every module has at least 1 lesson and every lesson has exercises', () {
-      for (final module in curriculum.modules) {
-        expect(
-          module.lessons,
-          isNotEmpty,
-          reason: 'Module ${module.id} must have >= 1 lesson',
-        );
-        for (final lesson in module.lessons) {
+    test(
+      'every module has at least 1 lesson and every lesson has exercises',
+      () {
+        for (final module in curriculum.modules) {
           expect(
-            lesson.exercises,
+            module.lessons,
             isNotEmpty,
-            reason: 'Lesson ${lesson.id} must have >= 1 exercise',
+            reason: 'Module ${module.id} must have >= 1 lesson',
           );
-          expect(lesson.theoryParagraphs, isNotEmpty);
+          for (final lesson in module.lessons) {
+            expect(
+              lesson.exercises,
+              isNotEmpty,
+              reason: 'Lesson ${lesson.id} must have >= 1 exercise',
+            );
+            expect(lesson.theoryParagraphs, isNotEmpty);
+          }
         }
-      }
-    });
+      },
+    );
 
     test('all exercise ids across modules and placementTest are unique', () {
       final seen = <String>{};

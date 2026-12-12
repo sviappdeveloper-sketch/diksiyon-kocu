@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_ai/firebase_ai.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/models/correction_result.dart';
@@ -29,17 +29,20 @@ class AiException implements Exception {
 
 class DailyLimitReachedException extends AiException {
   const DailyLimitReachedException()
-      : super('Bugünlük yapay zekâ hakkın doldu, yarın devam!');
+    : super('Bugünlük yapay zekâ hakkın doldu, yarın devam!');
 }
 
 class AudioTooLongException extends AiException {
   const AudioTooLongException()
-      : super(
-          'Ses kaydı 90 saniyeden uzun olamaz. Lütfen daha kısa bir kayıt yap.',
-        );
+    : super(
+        'Ses kaydı 90 saniyeden uzun olamaz. Lütfen daha kısa bir kayıt yap.',
+      );
 }
 
-typedef ConsumeQuotaFn = Future<bool> Function(String uid, {required int limit});
+typedef ConsumeQuotaFn = Future<bool> Function(
+  String uid, {
+  required int limit,
+});
 typedef GenerateJsonFn = Future<String?> Function(
   List<Content> content,
   Schema responseSchema,
@@ -75,14 +78,8 @@ Schema buildEvaluationResultSchema() {
         ),
         maxItems: 8,
       ),
-      'strengths': Schema.array(
-        items: Schema.string(),
-        maxItems: 3,
-      ),
-      'nextSteps': Schema.array(
-        items: Schema.string(),
-        maxItems: 3,
-      ),
+      'strengths': Schema.array(items: Schema.string(), maxItems: 3),
+      'nextSteps': Schema.array(items: Schema.string(), maxItems: 3),
       'summary': Schema.string(),
     },
   );
@@ -123,10 +120,7 @@ Schema buildDiagnosisReportSchema() {
       'strengths': Schema.array(items: Schema.string(), maxItems: 3),
       'gaps': Schema.array(items: Schema.string(), maxItems: 5),
       'focusTags': Schema.array(items: Schema.string(), maxItems: 3),
-      'recommendedModuleIds': Schema.array(
-        items: Schema.string(),
-        maxItems: 6,
-      ),
+      'recommendedModuleIds': Schema.array(items: Schema.string(), maxItems: 6),
     },
   );
 }
@@ -200,10 +194,7 @@ Schema buildNewsScriptSchema() {
       'estimatedSeconds': Schema.integer(),
       'pronunciationNotes': Schema.array(
         items: Schema.object(
-          properties: {
-            'word': Schema.string(),
-            'note': Schema.string(),
-          },
+          properties: {'word': Schema.string(), 'note': Schema.string()},
         ),
         maxItems: 6,
       ),
@@ -291,10 +282,13 @@ class FirebaseAiService
         generationConfig: GenerationConfig(
           responseMimeType: 'application/json',
           responseSchema: responseSchema,
+          thinkingConfig: AiConfig.fastThinkingFor(modelName),
         ),
       );
       try {
-        final response = await model.generateContent(content);
+        final response = await _withNetworkRetry(
+          () => model.generateContent(content),
+        );
         return response.text;
       } on FirebaseAIException catch (e) {
         lastError = e;
@@ -306,6 +300,38 @@ class FirebaseAiService
       }
     }
     throw lastError ?? const AiException('Model bulunamadı.');
+  }
+
+  /// Mobil ağda bağlantı kopması (ör. "Software caused connection abort")
+  /// geçicidir; isteği kısa bir beklemeyle en fazla iki kez yeniler.
+  static Future<T> _withNetworkRetry<T>(Future<T> Function() run) async {
+    const delays = [Duration(milliseconds: 800), Duration(seconds: 2)];
+    for (var attempt = 0; ; attempt++) {
+      try {
+        return await run();
+      } catch (e) {
+        if (attempt >= delays.length || !isTransientNetworkError(e)) rethrow;
+        developer.log(
+          'Ağ hatası, yeniden deneniyor (${attempt + 1}): $e',
+          name: 'FirebaseAiService',
+        );
+        await Future<void>.delayed(delays[attempt]);
+      }
+    }
+  }
+
+  @visibleForTesting
+  static bool isTransientNetworkError(Object e) {
+    if (e is SocketException || e is HttpException) return true;
+    final text = '${e.runtimeType} $e'.toLowerCase();
+    return text.contains('clientexception') &&
+            (text.contains('connection abort') ||
+                text.contains('connection reset') ||
+                text.contains('connection closed') ||
+                text.contains('failed host lookup') ||
+                text.contains('timed out')) ||
+        text.contains('connection abort') ||
+        text.contains('connection reset');
   }
 
   static bool _isModelUnavailable(String message) {
@@ -332,9 +358,7 @@ class FirebaseAiService
     int? audioDurationSeconds,
   }) async {
     if (audioBytes.isEmpty) {
-      throw const AiException(
-        'Ses kaydı boş görünüyor. Lütfen tekrar kaydet.',
-      );
+      throw const AiException('Ses kaydı boş görünüyor. Lütfen tekrar kaydet.');
     }
     if (audioDurationSeconds != null &&
         audioDurationSeconds > AiConfig.maxAudioSeconds) {

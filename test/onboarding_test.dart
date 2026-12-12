@@ -62,10 +62,16 @@ class _SignedInAuth implements AuthService {
 
 class _FakeListeningAudio implements ListeningAudio {
   final played = <String?>[];
+  final prefetched = <String>[];
 
   @override
-  Future<void> play({required String? asset, required String text}) async {
-    played.add(asset);
+  void prefetch(List<ListeningClip> clips) {
+    prefetched.addAll(clips.map((c) => c.text));
+  }
+
+  @override
+  Future<void> play(ListeningClip clip) async {
+    played.add(clip.asset);
   }
 
   @override
@@ -206,9 +212,25 @@ void main() {
       await tester.pumpAndSettle();
       final total = LevelQuiz.questions.length;
       expect(total, 13);
+      // Listening clips are prepared while the questions are answered.
+      expect(listening.prefetched.length, 3);
+      expect(find.textContaining('çoktan'), findsNothing);
       for (var i = 0; i < total; i++) {
         final q = LevelQuiz.questions[i];
         expect(find.text('Seviye Belirleme (${i + 1}/$total)'), findsOneWidget);
+        if (i == 1) {
+          // Going back keeps the earlier answer and allows changing it.
+          await tester.tap(find.text('Geri'));
+          await tester.pumpAndSettle();
+          expect(find.text('Seviye Belirleme (1/$total)'), findsOneWidget);
+          expect(find.text('Birden fazla seçebilirsin.'), findsOneWidget);
+          final next = find.widgetWithText(FilledButton, 'İleri');
+          expect(tester.widget<FilledButton>(next).onPressed, isNotNull);
+          await tester.tap(find.text(LevelQuiz.questions[0].options[1].text));
+          await tester.pumpAndSettle();
+          await tester.tap(next);
+          await tester.pumpAndSettle();
+        }
         if (q.kind == QuizKind.listening) {
           // Options are hidden until the clip has been heard.
           expect(find.text(q.options.first.text), findsNothing);
@@ -227,12 +249,8 @@ void main() {
       expect(listening.played.length, 3);
       expect(savedQuiz, isNotNull);
       expect(savedQuiz!.answers.length, 13);
+      expect(savedQuiz!.answers['hedef'], [0, 1]);
       expect(find.text('Seviyen'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('Sesli analize geç'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
       await tester.tap(find.text('Sesli analize geç'));
       await tester.pumpAndSettle();
 

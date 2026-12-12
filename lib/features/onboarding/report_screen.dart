@@ -18,10 +18,10 @@ const _skillLabels = <String, String>{
 };
 
 Color severityColor(String severity) => switch (severity) {
-      'yuksek' => const Color(0xFFC62828),
-      'orta' => const Color(0xFFE0A100),
-      _ => const Color(0xFF78909C),
-    };
+  'yuksek' => const Color(0xFFC62828),
+  'orta' => const Color(0xFFE0A100),
+  _ => const Color(0xFF78909C),
+};
 
 /// Diksiyon Raporu (ARCHITECTURE §5b).
 class ReportScreen extends ConsumerWidget {
@@ -38,9 +38,8 @@ class ReportScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Diksiyon Raporu')),
       body: reportAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => const Center(
-          child: Text('Rapor yüklenemedi. Lütfen tekrar dene.'),
-        ),
+        error: (_, _) =>
+            const Center(child: Text('Rapor yüklenemedi. Lütfen tekrar dene.')),
         data: (saved) {
           if (saved == null) {
             return const Center(child: CircularProgressIndicator());
@@ -265,9 +264,8 @@ class _SectionTitle extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         text,
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+        style: Theme.of(context).textTheme.titleMedium
+            ?.copyWith(fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -285,8 +283,8 @@ class _SkillBar extends StatelessWidget {
     final color = value >= 72
         ? const Color(0xFF2E7D32)
         : value >= 50
-            ? const Color(0xFFE0A100)
-            : const Color(0xFFC62828);
+        ? const Color(0xFFE0A100)
+        : const Color(0xFFC62828);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(

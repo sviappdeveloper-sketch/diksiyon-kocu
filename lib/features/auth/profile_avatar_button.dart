@@ -76,7 +76,7 @@ class ProfileAvatarButton extends ConsumerWidget {
                   child: OutlinedButton.icon(
                     onPressed: () {
                       Navigator.of(sheetContext).pop();
-                      context.push('/placement');
+                      context.push('/seviye-testi');
                     },
                     icon: const Icon(Icons.graphic_eq),
                     label: const Text('Diksiyon Analizini tekrarla'),
