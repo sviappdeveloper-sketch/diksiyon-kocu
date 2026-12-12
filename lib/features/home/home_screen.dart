@@ -270,9 +270,7 @@ class _QuickActions extends StatelessWidget {
       (
         icon: Icons.edit_note,
         label: 'İfade Düzeltici',
-        onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('İfade Düzeltici yakında geliyor.')),
-            ),
+        onTap: () => context.push('/ifade'),
       ),
       (icon: Icons.insights, label: 'İlerleme', onTap: () => context.go('/ilerleme')),
     ];

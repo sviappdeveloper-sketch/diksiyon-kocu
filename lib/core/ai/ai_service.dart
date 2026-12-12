@@ -8,6 +8,7 @@ import 'package:firebase_ai/firebase_ai.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/models/correction_result.dart';
 import '../data/models/curriculum.dart';
 import '../data/models/diagnosis_report.dart';
 import '../data/models/evaluation_result.dart';
@@ -221,6 +222,37 @@ abstract class NewsService {
   });
 }
 
+Schema buildCorrectionResultSchema() {
+  return Schema.object(
+    properties: {
+      'original': Schema.string(),
+      'corrected': Schema.string(),
+      'changes': Schema.array(
+        items: Schema.object(
+          properties: {
+            'from': Schema.string(),
+            'to': Schema.string(),
+            'reason': Schema.string(),
+          },
+        ),
+        maxItems: 10,
+      ),
+      'anchorVersion': Schema.string(),
+      'note': Schema.string(),
+    },
+  );
+}
+
+/// İfade Düzeltici (issue #10): typed text or a voice recording.
+abstract class CorrectionService {
+  Future<CorrectionResult> correctExpression({
+    required String uid,
+    String? text,
+    Uint8List? audioBytes,
+    int? audioDurationSeconds,
+  });
+}
+
 abstract class AiService {
   Future<EvaluationResult> evaluate({
     required String uid,
@@ -232,7 +264,12 @@ abstract class AiService {
 }
 
 class FirebaseAiService
-    implements AiService, DiagnosisService, PlanService, NewsService {
+    implements
+        AiService,
+        DiagnosisService,
+        PlanService,
+        NewsService,
+        CorrectionService {
   FirebaseAiService({
     required this.promptLoader,
     required this.consumeQuota,
@@ -453,6 +490,46 @@ class FirebaseAiService
     );
   }
 
+  @override
+  Future<CorrectionResult> correctExpression({
+    required String uid,
+    String? text,
+    Uint8List? audioBytes,
+    int? audioDurationSeconds,
+  }) async {
+    final typed = text?.trim() ?? '';
+    final hasAudio = audioBytes != null && audioBytes.isNotEmpty;
+    if (typed.isEmpty && !hasAudio) {
+      throw const AiException('Önce bir cümle yaz ya da söyle.');
+    }
+    if (hasAudio &&
+        audioDurationSeconds != null &&
+        audioDurationSeconds > AiConfig.maxAudioSeconds) {
+      throw const AudioTooLongException();
+    }
+    final allowed = await _checkQuota(uid);
+    if (!allowed) {
+      throw const DailyLimitReachedException();
+    }
+    final prompt = await promptLoader.load('correct', {
+      'text': hasAudio ? '(ekteki ses kaydı)' : typed,
+    });
+    final content = [
+      hasAudio
+          ? Content.multi([
+              TextPart(prompt),
+              InlineDataPart('audio/wav', audioBytes),
+            ])
+          : Content.text(prompt),
+    ];
+    final result = await _generateAndParseWithRetry<CorrectionResult>(
+      content: content,
+      schema: buildCorrectionResultSchema(),
+      parse: CorrectionResult.fromJson,
+    );
+    return result.copyWith(spoken: hasAudio, createdAt: DateTime.now());
+  }
+
   Future<bool> _checkQuota(String uid) async {
     try {
       return await consumeQuota(uid, limit: AiConfig.dailyLimit);
@@ -565,5 +642,9 @@ final planServiceProvider = Provider<PlanService>((ref) {
 });
 
 final newsServiceProvider = Provider<NewsService>((ref) {
+  return ref.watch(_firebaseAiServiceProvider);
+});
+
+final correctionServiceProvider = Provider<CorrectionService>((ref) {
   return ref.watch(_firebaseAiServiceProvider);
 });

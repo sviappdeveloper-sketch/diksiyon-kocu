@@ -125,7 +125,14 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Stüdyo'),
-        actions: const [ProfileAvatarButton()],
+        actions: [
+          IconButton(
+            tooltip: 'İfade Düzeltici',
+            onPressed: () => context.push('/ifade'),
+            icon: const Icon(Icons.edit_note),
+          ),
+          const ProfileAvatarButton(),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),

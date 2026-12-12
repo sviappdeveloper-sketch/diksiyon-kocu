@@ -488,10 +488,16 @@ class _WeekStrip extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      // Long week descriptions overflowed small screens (37 px); the sheet
+      // may now grow up to 85% of the screen and scrolls inside.
+      isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+      ),
       builder: (sheetContext) {
         final theme = Theme.of(sheetContext);
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -512,6 +518,11 @@ class _WeekStrip extends StatelessWidget {
                     leading: const Icon(Icons.school_outlined),
                     title: Text(m.title),
                     subtitle: Text(m.summary),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      context.push('/dersler/modul/${m.id}');
+                    },
                   ),
               ],
             ),
