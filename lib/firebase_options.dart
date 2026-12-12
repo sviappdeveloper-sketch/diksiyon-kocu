@@ -26,10 +26,7 @@ class DefaultFirebaseOptions {
       case TargetPlatform.android:
         return android;
       case TargetPlatform.iOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for ios - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return ios;
       case TargetPlatform.macOS:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for macos - '
@@ -58,5 +55,16 @@ class DefaultFirebaseOptions {
     messagingSenderId: '130992761200',
     projectId: 'diksiyon-kocu',
     storageBucket: 'diksiyon-kocu.firebasestorage.app',
+  );
+
+  static const FirebaseOptions ios = FirebaseOptions(
+    apiKey: 'AIzaSyDMajH-ZTMn050KRL3rlUKVMNaWIXpDw_M',
+    appId: '1:130992761200:ios:154e2de5b43e992ba607b5',
+    messagingSenderId: '130992761200',
+    projectId: 'diksiyon-kocu',
+    storageBucket: 'diksiyon-kocu.firebasestorage.app',
+    iosClientId:
+        '130992761200-19jlf8hr2tsc6qnvvlqkjk3fc5je0p85.apps.googleusercontent.com',
+    iosBundleId: 'com.sviapp.diksiyonKocu',
   );
 }
