@@ -17,9 +17,9 @@ Kodda kapatılanlar (PR: giriş, seviye testi, hesaplar):
 
 Senin yapman gerekenler:
 
-1. Firebase Console → Authentication → Sign-in method: **E-posta/Şifre** ve **Apple** sağlayıcılarını aç.
-2. iOS: Firebase'e iOS uygulaması ekle (`com.sviapp.diksiyonKocu`), `flutterfire configure` ile `firebase_options.dart` ve `GoogleService-Info.plist` üret; Google girişi için `REVERSED_CLIENT_ID` URL şemasını Info.plist'e ekle. Şu an iOS yapılandırması yok.
-3. Apple Developer: App ID'de **Sign in with Apple** yeteneğini aç.
+1. ✅ (2026-12-12) Firebase: E-posta/Şifre, Google ve Apple sağlayıcıları açık.
+2. ✅ (2026-12-12) Firebase iOS uygulaması `com.sviapp.diksiyonKocu` eklendi; `firebase_options.dart` iOS ayarı, `GIDClientID` ve Google URL şeması Info.plist'te.
+3. ✅ (2026-12-12) Apple Developer: App ID `com.sviapp.diksiyonKocu` + Sign in with Apple. iOS derlemesi Mac/Xcode'da Team GS55JS3WKJ ile imzalanır.
 4. `lib/features/legal/legal_texts.dart` ve `docs/*.md` içindeki `İLETİŞİM_E-POSTASI` yerine destek e-postanı yaz.
 5. Gizlilik politikası ve hesap silme sayfalarını herkese açık bir adreste yayınla (ör. bu deponun GitHub Pages'i: `docs/gizlilik.md`, `docs/hesap-silme.md`); adresleri App Store Connect ve Play Console'a gir.
 6. Play Console → Veri güvenliği: ad, e-posta, kullanıcı kimliği, ses kaydı (işleme için Google'a gönderiliyor), uygulama etkinliği; hesap silme URL'si.
