@@ -1,0 +1,1 @@
+Uygulamanın sabit metinleri için önceden üretilmiş yapay zekâ sesleri. Dosyaları tool/generate_speech.py üretir; adları lib/core/audio/tts_service.dart içindeki bundledSpeechAsset ile aynıdır.

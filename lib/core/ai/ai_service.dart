@@ -9,6 +9,7 @@ import 'package:firebase_ai/firebase_ai.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../audio/speech_metrics.dart';
 import '../data/models/correction_result.dart';
 import '../data/models/curriculum.dart';
 import '../data/models/diagnosis_report.dart';
@@ -126,8 +127,125 @@ Schema buildDiagnosisReportSchema() {
   );
 }
 
+/// Shown when the phone hears no speech in a recording; no AI call is made.
+abstract final class SilentRecordingMessage {
+  static const String text =
+      'Kayıtta konuşma duyulmadı. Mikrofonu kapatmadığından emin olup '
+      'tekrar kaydet.';
+}
+
+/// One Diksiyon Analizi text and its recording (null when skipped).
+class PlacementRecording {
+  const PlacementRecording({required this.exercise, this.audio});
+
+  final Exercise exercise;
+  final Uint8List? audio;
+}
+
+/// Scores per text and the report, from a single model call.
+class PlacementAnalysis {
+  const PlacementAnalysis({required this.results, required this.report});
+
+  /// Keyed by exercise id. Skipped or silent texts are missing.
+  final Map<String, EvaluationResult> results;
+  final DiagnosisReport report;
+
+  factory PlacementAnalysis.fromJson(
+    Map<String, dynamic> json, {
+    required Set<String> exerciseIds,
+    Map<String, int> measuredWpm = const {},
+  }) {
+    final rawEvaluations = json['evaluations'];
+    final rawReport = json['report'];
+    if (rawEvaluations is! List) {
+      throw const FormatException('Missing "evaluations"');
+    }
+    if (rawReport is! Map) {
+      throw const FormatException('Missing "report"');
+    }
+    final results = <String, EvaluationResult>{};
+    for (final item in rawEvaluations) {
+      if (item is! Map) continue;
+      final map = Map<String, dynamic>.from(item);
+      final id = map['id'];
+      if (id is! String || !exerciseIds.contains(id)) continue;
+      final result = EvaluationResult.fromJson({
+        'transcript': '',
+        'strengths': const <String>[],
+        'nextSteps': const <String>[],
+        'wpm': 0,
+        ...map,
+      });
+      results[id] = measuredWpm[id] == null
+          ? result
+          : result.copyWith(wpm: measuredWpm[id]);
+    }
+    if (results.isEmpty) {
+      throw const FormatException('No evaluation matched the recordings');
+    }
+    return PlacementAnalysis(
+      results: results,
+      report: DiagnosisReport.fromJson(Map<String, dynamic>.from(rawReport)),
+    );
+  }
+}
+
+Schema buildPlacementAnalysisSchema() {
+  final report = buildDiagnosisReportSchema();
+  return Schema.object(
+    properties: {
+      'evaluations': Schema.array(
+        items: Schema.object(
+          properties: {
+            'id': Schema.string(),
+            'overall': Schema.integer(minimum: 0, maximum: 100),
+            'scores': Schema.object(
+              properties: {
+                for (final key in const [
+                  'telaffuz',
+                  'vurgu',
+                  'tonlama',
+                  'durak',
+                  'hiz',
+                  'netlik',
+                  'akicilik',
+                ])
+                  key: Schema.integer(minimum: 0, maximum: 100),
+              },
+            ),
+            'issues': Schema.array(
+              items: Schema.object(
+                properties: {
+                  'word': Schema.string(),
+                  'said': Schema.string(),
+                  'correct': Schema.string(),
+                  'type': Schema.string(),
+                  'tip': Schema.string(),
+                },
+              ),
+              maxItems: 3,
+            ),
+            'summary': Schema.string(),
+          },
+        ),
+        maxItems: 3,
+      ),
+      'report': report,
+    },
+  );
+}
+
 /// Produces the Diksiyon Analizi report from the per-text evaluations.
 abstract class DiagnosisService {
+  /// Listens to all Diksiyon Analizi recordings and writes the scores and
+  /// the report in one model call (was: one call per text + one report).
+  Future<PlacementAnalysis> analyzePlacement({
+    required String uid,
+    required List<PlacementRecording> recordings,
+    required int level,
+    required List<CurriculumModule> modules,
+  });
+
   Future<DiagnosisReport> diagnose({
     required String uid,
     required Map<String, EvaluationResult?> resultsByFormat,
@@ -361,6 +479,15 @@ class FirebaseAiService
       throw const AudioTooLongException();
     }
 
+    // Measured on the phone; a silent recording never reaches the model.
+    final prepared = SpeechAnalyzer.prepare(
+      audioBytes,
+      referenceText: _referenceText(exercise),
+    );
+    if (prepared != null && prepared.metrics.isSilent) {
+      throw const AiException(SilentRecordingMessage.text);
+    }
+
     final allowed = await _checkQuota(uid);
     if (!allowed) {
       throw const DailyLimitReachedException();
@@ -372,20 +499,110 @@ class FirebaseAiService
       'focus': exercise.focus.isEmpty ? null : exercise.focus.join(', '),
       'level': userLevel.toString(),
       'targetWpm': exercise.targetWpm?.toString(),
+      'measured': prepared?.metrics.toPromptText(),
     });
 
     final content = [
       Content.multi([
         TextPart(prompt),
-        InlineDataPart('audio/wav', audioBytes),
+        InlineDataPart('audio/wav', prepared?.audio ?? audioBytes),
       ]),
     ];
     final schema = buildEvaluationResultSchema();
 
-    return _generateAndParseWithRetry<EvaluationResult>(
+    final result = await _generateAndParseWithRetry<EvaluationResult>(
       content: content,
       schema: schema,
       parse: EvaluationResult.fromJson,
+    );
+    final measuredWpm = prepared?.metrics.wpm;
+    return measuredWpm == null ? result : result.copyWith(wpm: measuredWpm);
+  }
+
+  static String? _referenceText(Exercise exercise) =>
+      exercise.type == ExerciseType.free ? null : exercise.text;
+
+  @override
+  Future<PlacementAnalysis> analyzePlacement({
+    required String uid,
+    required List<PlacementRecording> recordings,
+    required int level,
+    required List<CurriculumModule> modules,
+  }) async {
+    final prepared = <({PlacementRecording rec, PreparedSpeech? speech})>[];
+    for (final rec in recordings) {
+      final audio = rec.audio;
+      if (audio == null || audio.isEmpty) continue;
+      final speech = SpeechAnalyzer.prepare(
+        audio,
+        referenceText: _referenceText(rec.exercise),
+      );
+      if (speech != null && speech.metrics.isSilent) continue;
+      prepared.add((rec: rec, speech: speech));
+    }
+    if (prepared.isEmpty) {
+      throw const AiException(SilentRecordingMessage.text);
+    }
+
+    final allowed = await _checkQuota(uid);
+    if (!allowed) {
+      throw const DailyLimitReachedException();
+    }
+
+    final lines = <String>[];
+    var n = 0;
+    for (final rec in recordings) {
+      final e = rec.exercise;
+      final entry = prepared.where((p) => p.rec == rec).firstOrNull;
+      final head = '${e.format ?? e.type.name} (id: ${e.id})';
+      if (entry == null) {
+        lines.add('- $head: kayıt yok (atlandı).');
+        continue;
+      }
+      n++;
+      lines.add(
+        '- Ek ses $n → $head\n'
+        '  Metin: ${(e.text ?? '').replaceAll('\n', ' ')}\n'
+        '  Odak: ${e.focus.isEmpty ? '-' : e.focus.join(', ')}\n'
+        '  Telefonun ölçümü: ${entry.speech?.metrics.toPromptText() ?? '-'}',
+      );
+    }
+
+    final prompt = await promptLoader.load('placement_analysis', {
+      'recordings': lines.join('\n'),
+      'level': level.toString(),
+      'modules': modules
+          .map((m) => '- ${m.id}: ${m.title} — ${m.summary}')
+          .join('\n'),
+    });
+
+    final content = [
+      Content.multi([
+        TextPart(prompt),
+        for (final p in prepared)
+          InlineDataPart('audio/wav', p.speech?.audio ?? p.rec.audio!),
+      ]),
+    ];
+
+    final knownIds = modules.map((m) => m.id).toSet();
+    return _generateAndParseWithRetry<PlacementAnalysis>(
+      content: content,
+      schema: buildPlacementAnalysisSchema(),
+      parse: (json) {
+        final analysis = PlacementAnalysis.fromJson(
+          json,
+          exerciseIds: prepared.map((p) => p.rec.exercise.id).toSet(),
+          measuredWpm: {
+            for (final p in prepared)
+              if (p.speech?.metrics.wpm != null)
+                p.rec.exercise.id: p.speech!.metrics.wpm!,
+          },
+        );
+        return PlacementAnalysis(
+          results: analysis.results,
+          report: analysis.report.withKnownModules(knownIds),
+        );
+      },
     );
   }
 

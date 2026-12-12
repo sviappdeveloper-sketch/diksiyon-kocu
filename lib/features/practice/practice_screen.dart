@@ -58,6 +58,7 @@ class PracticeScreen extends ConsumerStatefulWidget {
     this.lessonId,
     this.showAppBar = true,
     this.onEvaluationComplete,
+    this.onRecordingReady,
   });
 
   final String title;
@@ -65,6 +66,11 @@ class PracticeScreen extends ConsumerStatefulWidget {
   final String? lessonId;
   final bool showAppBar;
   final Future<void> Function(EvaluationResult result)? onEvaluationComplete;
+
+  /// When set, the screen only records: the recording is handed over
+  /// instead of being sent to the coach (Diksiyon Analizi sends all
+  /// recordings together in one AI call).
+  final Future<void> Function(String path, int seconds)? onRecordingReady;
 
   @override
   ConsumerState<PracticeScreen> createState() => _PracticeScreenState();
@@ -337,6 +343,14 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
   Future<void> _evaluate() async {
     final path = _recordedPath;
     if (path == null || _isEvaluating) return;
+
+    final handOver = widget.onRecordingReady;
+    if (handOver != null) {
+      if (_isPlaying) await _player.stop();
+      if (_isSpeaking) await _tts.stop();
+      await handOver(path, _elapsedSeconds);
+      return;
+    }
 
     final user =
         ref.read(authStateProvider).value ??
@@ -622,6 +636,9 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
                             onTogglePlayback: _togglePlayback,
                             onReRecord: _reRecord,
                             onEvaluate: _evaluate,
+                            evaluateLabel: widget.onRecordingReady == null
+                                ? 'Değerlendir'
+                                : 'Kaydı kullan, devam et',
                           ),
                   ),
                 ),
@@ -929,8 +946,10 @@ class _PostRecordingControls extends StatelessWidget {
     required this.onTogglePlayback,
     required this.onReRecord,
     required this.onEvaluate,
+    this.evaluateLabel = 'Değerlendir',
   });
 
+  final String evaluateLabel;
   final String durationText;
   final bool isPlaying;
   final VoidCallback onTogglePlayback;
@@ -983,7 +1002,7 @@ class _PostRecordingControls extends StatelessWidget {
         FilledButton.icon(
           onPressed: onEvaluate,
           icon: const Icon(Icons.auto_awesome),
-          label: const Text('Değerlendir'),
+          label: Text(evaluateLabel),
         ),
       ],
     );

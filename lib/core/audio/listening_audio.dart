@@ -62,6 +62,15 @@ class AssetOrTtsListeningAudio implements ListeningAudio {
         .catchError((Object _) => false);
   }
 
+  /// The studio recording if there is one, else the pre-generated AI voice
+  /// bundled with the app; null when neither exists.
+  Future<String?> _bundledFor(ListeningClip clip) async {
+    if (await _hasAsset(clip.asset)) return clip.asset;
+    final generated = bundledSpeechAsset(clip.text, voice);
+    if (await _hasAsset(generated)) return generated;
+    return null;
+  }
+
   Future<File> _ttsFile(String text) {
     final pending = _files[text] ??= _generate(text);
     // A failed generation is retried on the next request.
@@ -85,7 +94,7 @@ class AssetOrTtsListeningAudio implements ListeningAudio {
   void prefetch(List<ListeningClip> clips) {
     for (final clip in clips) {
       unawaited(() async {
-        if (await _hasAsset(clip.asset)) return;
+        if (await _bundledFor(clip) != null) return;
         try {
           await _ttsFile(clip.text);
         } catch (_) {
@@ -99,8 +108,9 @@ class AssetOrTtsListeningAudio implements ListeningAudio {
   Future<void> play(ListeningClip clip) async {
     final player = _audio;
     await player.stop();
-    if (await _hasAsset(clip.asset)) {
-      await player.setAsset(clip.asset!);
+    final bundled = await _bundledFor(clip);
+    if (bundled != null) {
+      await player.setAsset(bundled);
     } else {
       final file = await _ttsFile(clip.text);
       await player.setFilePath(file.path);
