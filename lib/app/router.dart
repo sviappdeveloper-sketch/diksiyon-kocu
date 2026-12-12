@@ -11,6 +11,7 @@ import '../features/lessons/lesson_screen.dart';
 import '../features/lessons/lessons_screen.dart';
 import '../features/lessons/module_lessons_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
+import '../features/corrector/corrector_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/onboarding/report_screen.dart';
 import '../features/onboarding/placement_test_screen.dart';
@@ -89,6 +90,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final args = state.extra! as CustomPracticeArgs;
           return PracticeScreen(title: args.title, exercise: args.exercise);
         },
+      ),
+      GoRoute(
+        path: '/ifade',
+        builder: (context, state) => const CorrectorScreen(),
       ),
       GoRoute(
         path: '/rapor/:id',
