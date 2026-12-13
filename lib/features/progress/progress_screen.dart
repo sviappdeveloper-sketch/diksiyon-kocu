@@ -76,7 +76,8 @@ class ProgressStats {
           '${d.day.toString().padLeft(2, '0')}';
       final fromSessions = practice
           .where(
-            (s) => s.createdAt != null && istanbulDateString(s.createdAt) == key,
+            (s) =>
+                s.createdAt != null && istanbulDateString(s.createdAt) == key,
           )
           .length;
       final fromPlan = plan?.done[key]?.length ?? 0;
@@ -89,7 +90,9 @@ class ProgressStats {
           ? null
           : avg(placement.reversed.take(3).map((s) => s.overall)),
       trend: practice.take(20).toList().reversed.map((s) => s.overall).toList(),
-      skillNow: skillAvg(recent.isNotEmpty ? recent : placement.take(3).toList()),
+      skillNow: skillAvg(
+        recent.isNotEmpty ? recent : placement.take(3).toList(),
+      ),
       skillStart: skillAvg(placement.reversed.take(3).toList()),
       topWords: topWords.take(10).map((e) => e.key).toList(),
       last7Days: days,
@@ -207,47 +210,70 @@ class _SummaryGrid extends StatelessWidget {
         label: 'Tamamlanan ders',
       ),
     ];
-    final theme = Theme.of(context);
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
-      childAspectRatio: 1.9,
+    // Two rows of equal-height cards. Height comes from the content, so the
+    // cards grow with the phone's font size instead of overflowing a fixed
+    // aspect ratio.
+    return Column(
       children: [
-        for (final item in items)
-          Card(
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(item.icon, color: item.color, size: 22),
-                  const SizedBox(height: 6),
-                  Text(
-                    item.value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    item.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
+        for (var r = 0; r < items.length; r += 2) ...[
+          if (r > 0) const SizedBox(height: 10),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _StatCard(item: items[r])),
+                const SizedBox(width: 10),
+                Expanded(child: _StatCard(item: items[r + 1])),
+              ],
             ),
           ),
+        ],
       ],
+    );
+  }
+}
+
+class _StatCard extends StatelessWidget {
+  const _StatCard({required this.item});
+
+  final ({IconData icon, Color color, String value, String label}) item;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(item.icon, color: item.color, size: 22),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                item.value,
+                maxLines: 1,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              item.label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -274,13 +300,20 @@ class _CardTitle extends StatelessWidget {
             ),
           ),
         ),
-        if (trailing != null)
-          Text(
-            trailing!,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+        if (trailing != null) ...[
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              trailing!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.end,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
+        ],
       ],
     );
   }
@@ -314,38 +347,59 @@ class _WeekCard extends StatelessWidget {
               trailing: '${stats.activeDaysThisWeek}/7 gün aktif',
             ),
             const SizedBox(height: 14),
+            // The bars take whatever height is left after the count and the
+            // day name, so a larger font shrinks the bars instead of pushing
+            // the labels out of the card.
             SizedBox(
-              height: 110,
+              height: 84 + MediaQuery.textScalerOf(context).scale(40),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final d in stats.last7Days)
                     Expanded(
                       child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          if (d.count > 0)
-                            Text(
-                              '${d.count}',
-                              style: theme.textTheme.labelSmall,
-                            ),
-                          const SizedBox(height: 2),
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 400),
-                            width: 22,
-                            height: d.count == 0
-                                ? 6
-                                : 10 + 64 * d.count / maxCount,
-                            decoration: BoxDecoration(
-                              color: d.count == 0
-                                  ? colorScheme.surfaceContainerHighest
-                                  : colorScheme.primary,
-                              borderRadius: BorderRadius.circular(6),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                if (d.count > 0) ...[
+                                  Text(
+                                    '${d.count}',
+                                    maxLines: 1,
+                                    style: theme.textTheme.labelSmall,
+                                  ),
+                                  const SizedBox(height: 2),
+                                ],
+                                Flexible(
+                                  child: FractionallySizedBox(
+                                    heightFactor: d.count == 0
+                                        ? null
+                                        : 0.12 + 0.88 * d.count / maxCount,
+                                    child: AnimatedContainer(
+                                      duration: const Duration(
+                                        milliseconds: 400,
+                                      ),
+                                      width: 22,
+                                      height: d.count == 0 ? 6 : null,
+                                      decoration: BoxDecoration(
+                                        color: d.count == 0
+                                            ? colorScheme
+                                                  .surfaceContainerHighest
+                                            : colorScheme.primary,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           const SizedBox(height: 6),
                           Text(
                             _dayNames[(DateTime.parse(d.date).weekday - 1) % 7],
+                            maxLines: 1,
+                            overflow: TextOverflow.clip,
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: colorScheme.onSurfaceVariant,
                             ),
@@ -391,11 +445,7 @@ class _EmptyPracticeCard extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            Icon(
-              Icons.show_chart,
-              size: 44,
-              color: theme.colorScheme.primary,
-            ),
+            Icon(Icons.show_chart, size: 44, color: theme.colorScheme.primary),
             const SizedBox(height: 10),
             const Text(
               'Puan grafiğin ilk değerlendirilen kaydından sonra burada '
@@ -455,11 +505,17 @@ class _TrendCard extends StatelessWidget {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Container(width: 14, height: 2, color: const Color(0xFFF08C00)),
+                  Container(
+                    width: 14,
+                    height: 2,
+                    color: const Color(0xFFF08C00),
+                  ),
                   const SizedBox(width: 6),
-                  Text(
-                    'İlk analiz: ${stats.firstAnalysisAverage!.round()}',
-                    style: theme.textTheme.bodySmall,
+                  Flexible(
+                    child: Text(
+                      'İlk analiz: ${stats.firstAnalysisAverage!.round()}',
+                      style: theme.textTheme.bodySmall,
+                    ),
                   ),
                 ],
               ),
@@ -504,7 +560,10 @@ class _TrendPainter extends CustomPainter {
         text: TextSpan(text: '$v', style: labelStyle),
         textDirection: TextDirection.ltr,
       )..layout();
-      tp.paint(canvas, Offset(0, (y(v) - tp.height / 2).clamp(0, h - tp.height)));
+      tp.paint(
+        canvas,
+        Offset(0, (y(v) - tp.height / 2).clamp(0, h - tp.height)),
+      );
     }
 
     if (baseline != null) {
@@ -513,7 +572,11 @@ class _TrendPainter extends CustomPainter {
         ..strokeWidth = 1.5;
       final by = y(baseline!);
       for (var x = left; x < size.width; x += 8) {
-        canvas.drawLine(Offset(x, by), Offset(math.min(x + 4, size.width), by), p);
+        canvas.drawLine(
+          Offset(x, by),
+          Offset(math.min(x + 4, size.width), by),
+          p,
+        );
       }
     }
 
@@ -602,7 +665,9 @@ class _SkillsCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               skillLabels[e.key] ?? e.key,
-                              style: const TextStyle(fontWeight: FontWeight.w600),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                           Text(
@@ -653,7 +718,10 @@ class _WordsCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const _CardTitle(Icons.record_voice_over, 'Sık zorlandığın kelimeler'),
+            const _CardTitle(
+              Icons.record_voice_over,
+              'Sık zorlandığın kelimeler',
+            ),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,

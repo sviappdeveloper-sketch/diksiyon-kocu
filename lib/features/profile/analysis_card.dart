@@ -32,10 +32,12 @@ class DiagnosisAnalysisCard extends ConsumerWidget {
                 children: [
                   Icon(Icons.graphic_eq, color: theme.colorScheme.primary),
                   const SizedBox(width: 8),
-                  Text(
-                    'Diksiyon Analizi',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                  Flexible(
+                    child: Text(
+                      'Diksiyon Analizi',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],

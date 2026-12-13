@@ -152,11 +152,13 @@ class DualTimer extends ConsumerWidget {
                     color: colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    '$smallLabel $smallText',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      fontFeatures: tabular,
+                  Flexible(
+                    child: Text(
+                      '$smallLabel $smallText',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        fontFeatures: tabular,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 4),
