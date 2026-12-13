@@ -21,6 +21,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import tempfile
 import urllib.error
 import urllib.request
@@ -29,8 +30,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'assets', 'audio', 'tts')
 MODEL = 'gemini-3.8-flash-tts'
 VOICES = {'kadin': 'Kore', 'erkek': 'Charon'}
-STYLE = ('Deneyimli bir Türk haber spikeri gibi; net, doğal, ölçülü bir '
-         'tempoyla ve İstanbul Türkçesi diksiyonuyla')
+# Only the text goes in the request: a style sentence in front of it was
+# read aloud by the model.
 
 
 def fnv1a64(text):
@@ -86,7 +87,7 @@ def synthesize(key, voice, text):
     url = ('https://firebasevertexai.googleapis.com/v1beta/projects/'
            f'diksiyon-kocu/models/{MODEL}:generateContent')
     body = {
-        'contents': [{'role': 'user', 'parts': [{'text': f'{STYLE}: {text}'}]}],
+        'contents': [{'role': 'user', 'parts': [{'text': text}]}],
         'generationConfig': {
             'responseModalities': ['AUDIO'],
             'speechConfig': {
@@ -130,12 +131,15 @@ def main():
         return
     key = api_key()
     done = 0
-    for voice, text in missing:
+    for i, (voice, text) in enumerate(missing):
+        if i:
+            time.sleep(21)  # free tier: 3 requests per minute
         try:
             pcm, rate = synthesize(key, voice, text)
         except urllib.error.HTTPError as e:
             detail = e.read().decode(errors='replace')
             if e.code == 429:
+                print(detail[:400])
                 print(f'Daily quota reached after {done} clip(s); '
                       f'{len(missing) - done} left. Run again tomorrow.')
                 return
