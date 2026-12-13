@@ -110,13 +110,15 @@ class _Header extends ConsumerWidget {
             children: [
               const Icon(Icons.workspace_premium, color: Color(0xFFF5C542)),
               const SizedBox(width: 6),
-              Text(
-                profile?.placementDone == true
-                    ? 'Seviye: $levelName'
-                    : 'Seviyen henüz ölçülmedi',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: const Color(0xFFF5C542),
-                  fontWeight: FontWeight.w700,
+              Flexible(
+                child: Text(
+                  profile?.placementDone == true
+                      ? 'Seviye: $levelName'
+                      : 'Seviyen henüz ölçülmedi',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: const Color(0xFFF5C542),
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -161,24 +163,25 @@ class _QuickActions extends StatelessWidget {
       ),
       (icon: Icons.insights, label: 'İlerleme', onTap: () => context.go('/ilerleme')),
     ];
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
-      childAspectRatio: 2.2,
-      children: [
-        for (final item in items)
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: item.onTap,
+    Widget tile(({IconData icon, String label, VoidCallback onTap}) item) =>
+        Card(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: item.onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 64),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
                 child: Row(
                   children: [
-                    Icon(item.icon, color: Theme.of(context).colorScheme.primary),
+                    Icon(
+                      item.icon,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -191,6 +194,24 @@ class _QuickActions extends StatelessWidget {
               ),
             ),
           ),
+        );
+    // Equal-height tiles whose height follows the text, so long labels and
+    // large phone fonts never overflow a fixed aspect ratio.
+    return Column(
+      children: [
+        for (var r = 0; r < items.length; r += 2) ...[
+          if (r > 0) const SizedBox(height: 10),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: tile(items[r])),
+                const SizedBox(width: 10),
+                Expanded(child: tile(items[r + 1])),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }

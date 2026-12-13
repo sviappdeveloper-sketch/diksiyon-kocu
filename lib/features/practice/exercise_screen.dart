@@ -212,8 +212,10 @@ class _TimedExerciseScreenState extends ConsumerState<_TimedExerciseScreen> {
                 highlightStatus: _isCompleted,
               ),
               const SizedBox(height: 28),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 12,
+                runSpacing: 8,
                 children: [
                   FilledButton.icon(
                     onPressed: _startOrPause,
@@ -228,7 +230,6 @@ class _TimedExerciseScreenState extends ConsumerState<_TimedExerciseScreen> {
                           : 'Başlat',
                     ),
                   ),
-                  const SizedBox(width: 12),
                   OutlinedButton.icon(
                     onPressed: _reset,
                     icon: const Icon(Icons.replay),

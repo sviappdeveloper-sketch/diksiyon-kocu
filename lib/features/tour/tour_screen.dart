@@ -322,11 +322,13 @@ class _LevelPage extends StatelessWidget {
                         color: theme.colorScheme.onSecondaryContainer,
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        'Küçük bir örnek',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: theme.colorScheme.onSecondaryContainer,
+                      Flexible(
+                        child: Text(
+                          'Küçük bir örnek',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: theme.colorScheme.onSecondaryContainer,
+                          ),
                         ),
                       ),
                     ],

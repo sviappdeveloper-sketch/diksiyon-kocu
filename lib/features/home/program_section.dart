@@ -153,10 +153,12 @@ class _ProgramSectionState extends ConsumerState<ProgramSection> {
                 children: [
                   Icon(Icons.event_note, color: theme.colorScheme.primary),
                   const SizedBox(width: 8),
-                  Text(
-                    'Ders programın',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                  Flexible(
+                    child: Text(
+                      'Ders programın',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],

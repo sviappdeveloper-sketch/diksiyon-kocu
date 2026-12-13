@@ -152,11 +152,13 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
                   children: [
                     const Icon(Icons.live_tv, color: Color(0xFFF5C542)),
                     const SizedBox(width: 8),
-                    Text(
-                      'Haber stüdyosu',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
+                    Flexible(
+                      child: Text(
+                        'Haber stüdyosu',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],

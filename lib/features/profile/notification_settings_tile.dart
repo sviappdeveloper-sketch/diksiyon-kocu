@@ -66,8 +66,9 @@ class NotificationOptInCard extends ConsumerWidget {
                 'Sıklığını ve saatini profilinden değiştirebilirsin.',
                 style: TextStyle(color: theme.colorScheme.onTertiaryContainer),
               ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 4,
                 children: [
                   TextButton(
                     onPressed: () => ref

@@ -970,10 +970,12 @@ class _PostRecordingControls extends StatelessWidget {
           children: [
             Icon(Icons.check_circle_outline, color: colorScheme.primary),
             const SizedBox(width: 8),
-            Text(
-              'Kayıt hazır ($durationText)',
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
+            Flexible(
+              child: Text(
+                'Kayıt hazır ($durationText)',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],

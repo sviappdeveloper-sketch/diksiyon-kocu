@@ -107,11 +107,13 @@ class LessonScreen extends ConsumerWidget {
                             color: colorScheme.onSecondaryContainer,
                           ),
                           const SizedBox(width: 8),
-                          Text(
-                            'İpuçları',
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: colorScheme.onSecondaryContainer,
+                          Flexible(
+                            child: Text(
+                              'İpuçları',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: colorScheme.onSecondaryContainer,
+                              ),
                             ),
                           ),
                         ],
@@ -196,10 +198,12 @@ class _ExerciseTile extends StatelessWidget {
         ),
         title: Row(
           children: [
-            Text(
-              exercise.type.labelTr,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
+            Flexible(
+              child: Text(
+                exercise.type.labelTr,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
             if (exercise.durationSec != null) ...[
