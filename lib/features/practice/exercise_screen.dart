@@ -1,13 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/data/curriculum_repository.dart';
 import '../../core/data/models/curriculum.dart';
 import '../../core/data/user_repository.dart';
 import '../auth/auth_service.dart';
+import '../lessons/lesson_completion.dart';
 import '../lessons/lesson_icons.dart';
+import 'dual_timer.dart';
 import 'practice_screen.dart';
 
 class ExerciseScreen extends ConsumerWidget {
@@ -41,7 +44,11 @@ class ExerciseScreen extends ConsumerWidget {
 
         if (exercise.type == ExerciseType.breath ||
             exercise.type == ExerciseType.warmup) {
-          return _TimedExerciseScreen(title: title, exercise: exercise);
+          return _TimedExerciseScreen(
+            title: title,
+            exercise: exercise,
+            lesson: lesson,
+          );
         }
 
         return PracticeScreen(
@@ -58,10 +65,12 @@ class _TimedExerciseScreen extends ConsumerStatefulWidget {
   const _TimedExerciseScreen({
     required this.title,
     required this.exercise,
+    this.lesson,
   });
 
   final String title;
   final Exercise exercise;
+  final Lesson? lesson;
 
   @override
   ConsumerState<_TimedExerciseScreen> createState() =>
@@ -71,14 +80,17 @@ class _TimedExerciseScreen extends ConsumerStatefulWidget {
 class _TimedExerciseScreenState extends ConsumerState<_TimedExerciseScreen> {
   Timer? _timer;
   late int _totalSeconds;
-  late int _remainingSeconds;
+  int _elapsedSeconds = 0;
   bool _isRunning = false;
+  bool _completing = false;
+
+  int get _remainingSeconds => _totalSeconds - _elapsedSeconds;
+  bool get _isCompleted => _elapsedSeconds >= _totalSeconds;
 
   @override
   void initState() {
     super.initState();
     _totalSeconds = (widget.exercise.durationSec ?? 60).clamp(1, 3600);
-    _remainingSeconds = _totalSeconds;
   }
 
   @override
@@ -87,40 +99,22 @@ class _TimedExerciseScreenState extends ConsumerState<_TimedExerciseScreen> {
     super.dispose();
   }
 
-  void _startOrPause() {
-    if (_isRunning) {
-      _pause();
-    } else {
-      _start();
-    }
-  }
+  void _startOrPause() => _isRunning ? _pause() : _start();
 
   void _start() {
-    if (_remainingSeconds <= 0) {
-      setState(() {
-        _remainingSeconds = _totalSeconds;
-      });
-    }
+    if (_isCompleted) setState(() => _elapsedSeconds = 0);
     _timer?.cancel();
-    setState(() {
-      _isRunning = true;
-    });
+    setState(() => _isRunning = true);
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
         timer.cancel();
         return;
       }
-      if (_remainingSeconds <= 1) {
+      setState(() => _elapsedSeconds += 1);
+      if (_isCompleted) {
         timer.cancel();
-        setState(() {
-          _remainingSeconds = 0;
-          _isRunning = false;
-        });
+        setState(() => _isRunning = false);
         _markDone();
-      } else {
-        setState(() {
-          _remainingSeconds -= 1;
-        });
       }
     });
   }
@@ -142,32 +136,41 @@ class _TimedExerciseScreenState extends ConsumerState<_TimedExerciseScreen> {
 
   void _pause() {
     _timer?.cancel();
-    setState(() {
-      _isRunning = false;
-    });
+    setState(() => _isRunning = false);
   }
 
   void _reset() {
     _timer?.cancel();
     setState(() {
       _isRunning = false;
-      _remainingSeconds = _totalSeconds;
+      _elapsedSeconds = 0;
     });
   }
 
-  String _formatTime(int seconds) {
-    final minutes = seconds ~/ 60;
-    final secs = seconds % 60;
-    return '${minutes.toString().padLeft(2, '0')}:'
-        '${secs.toString().padLeft(2, '0')}';
+  Exercise? get _nextExercise {
+    final exercises = widget.lesson?.exercises ?? const <Exercise>[];
+    final i = exercises.indexWhere((e) => e.id == widget.exercise.id);
+    if (i < 0 || i + 1 >= exercises.length) return null;
+    return exercises[i + 1];
+  }
+
+  Future<void> _completeLesson() async {
+    final lesson = widget.lesson;
+    if (lesson == null) {
+      context.pop();
+      return;
+    }
+    setState(() => _completing = true);
+    final ok = await completeLesson(context, ref, lesson);
+    if (!mounted) return;
+    setState(() => _completing = false);
+    if (ok && context.canPop()) context.pop();
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final progress = _remainingSeconds / _totalSeconds;
-    final isCompleted = _remainingSeconds == 0;
+    final next = _nextExercise;
 
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
@@ -197,58 +200,18 @@ class _TimedExerciseScreenState extends ConsumerState<_TimedExerciseScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 36),
-              Center(
-                child: SizedBox(
-                  width: 220,
-                  height: 220,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      SizedBox(
-                        width: 220,
-                        height: 220,
-                        child: CircularProgressIndicator(
-                          value: progress,
-                          strokeWidth: 12,
-                          backgroundColor: colorScheme.surfaceContainerHighest,
-                        ),
-                      ),
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            _formatTime(_remainingSeconds),
-                            style: theme.textTheme.displaySmall?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            isCompleted
-                                ? 'Tamamlandı!'
-                                : _isRunning
-                                    ? 'Devam ediyor'
-                                    : 'Hazır',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: isCompleted
-                                  ? colorScheme.primary
-                                  : colorScheme.onSurfaceVariant,
-                              fontWeight: isCompleted
-                                  ? FontWeight.w600
-                                  : FontWeight.normal,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
+              const SizedBox(height: 28),
+              DualTimer(
+                elapsedSeconds: _elapsedSeconds,
+                totalSeconds: _totalSeconds,
+                statusText: _isCompleted
+                    ? 'Tamamlandı!'
+                    : _isRunning
+                    ? 'Devam ediyor'
+                    : 'Hazır',
+                highlightStatus: _isCompleted,
               ),
-              const SizedBox(height: 36),
+              const SizedBox(height: 28),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -258,11 +221,11 @@ class _TimedExerciseScreenState extends ConsumerState<_TimedExerciseScreen> {
                     label: Text(
                       _isRunning
                           ? 'Duraklat'
-                          : isCompleted
-                              ? 'Tekrar başlat'
-                              : _remainingSeconds < _totalSeconds
-                                  ? 'Devam et'
-                                  : 'Başlat',
+                          : _isCompleted
+                          ? 'Tekrar başlat'
+                          : _remainingSeconds < _totalSeconds
+                          ? 'Devam et'
+                          : 'Başlat',
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -273,6 +236,31 @@ class _TimedExerciseScreenState extends ConsumerState<_TimedExerciseScreen> {
                   ),
                 ],
               ),
+              if (_isCompleted) ...[
+                const SizedBox(height: 24),
+                if (next != null) ...[
+                  FilledButton.icon(
+                    onPressed: () =>
+                        context.pushReplacement('/exercise/${next.id}'),
+                    icon: const Icon(Icons.arrow_forward),
+                    label: const Text('Sonraki alıştırma'),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: _completing ? null : _completeLesson,
+                    icon: const Icon(Icons.task_alt),
+                    label: const Text('Dersi tamamla'),
+                  ),
+                ] else
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                    ),
+                    onPressed: _completing ? null : _completeLesson,
+                    icon: const Icon(Icons.task_alt),
+                    label: const Text('Dersi tamamla'),
+                  ),
+              ],
             ],
           ),
         ),

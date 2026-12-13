@@ -211,11 +211,19 @@ void main() {
         );
       }
 
-      // Open profile sheet and sign out.
+      // Open the profile page and sign out.
       await tester.tap(find.byTooltip('Profil'));
       await tester.pumpAndSettle();
 
       expect(find.text('Ayşe Yılmaz'), findsOneWidget);
+      expect(find.text('Ayarlar'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Hesabı sil'),
+        300,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.ensureVisible(find.text('Çıkış yap'));
+      await tester.pumpAndSettle();
       expect(find.text('Çıkış yap'), findsOneWidget);
       expect(find.text('Hesabı sil'), findsOneWidget);
 

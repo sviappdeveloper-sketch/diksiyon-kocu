@@ -35,6 +35,7 @@ class UserProfile {
     required this.minutesPerDay,
     required this.dailyAi,
     this.levelQuiz,
+    this.completedLessons = const {},
   });
 
   factory UserProfile.initial({
@@ -79,6 +80,9 @@ class UserProfile {
   /// Seviye Belirleme (multiple-choice + listening) result, if taken.
   final LevelQuizResult? levelQuiz;
 
+  /// lessonId → 'YYYY-MM-DD' the user pressed "Dersi tamamla".
+  final Map<String, String> completedLessons;
+
   factory UserProfile.fromJson(String uid, Map<String, dynamic> json) {
     final rawCreatedAt = json['createdAt'];
     DateTime? createdAt;
@@ -116,6 +120,12 @@ class UserProfile {
       minutesPerDay: (json['minutesPerDay'] as num?)?.toInt() ?? 15,
       dailyAi: dailyAi,
       levelQuiz: LevelQuizResult.fromJson(json['levelQuiz']),
+      completedLessons: json['completedLessons'] is Map
+          ? {
+              for (final e in (json['completedLessons'] as Map).entries)
+                if (e.value is String) e.key.toString(): e.value as String,
+            }
+          : const {},
     );
   }
 

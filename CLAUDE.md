@@ -34,8 +34,9 @@ Eski plan: 1 iskelet → 2 Firebase/giriş → 3 içerik ve Dersler sekmesi → 
 - 2026-12-12: claude/ifade-duzeltici: hafta detayı sayfası kaydırılabilir yapıldı (küçük ekranda 37 px taşma), #10 İfade Düzeltici (/ifade; yazılı+sesli, diff, spiker hali + TTS + Şimdi sen oku, cihazda son 20 geçmiş). Kullanıcı Antigravity işçisinin kullanılabileceğini söyledi.
 
 - 2026-12-12: Açılış (SVI App efektli splash), Ana menü (Gezinmek istiyorum turu, Apple [yalnız iOS]/Google/e-posta üyelik), Seviye Belirleme (10 soru + 3 tek seferlik dinleme; skor sesli analizle %25 harmanlanır, tüm metinler atlanırsa tek başına belirler), hesabı sil, gizlilik/koşullar, AI onayı, mağaza düzeltmeleri. Mağaza yapılacakları: docs/MAGAZA-KONTROL.md. Dinleme kayıtları gelene kadar Gemini TTS okur.
+- 2026-12-13: Profil artık tam sayfa (/profil): son analiz kartı program başlayınca Bugün'den profile taşınır; koç sesi, günlük hedef, bildirim ayarları, hesap. Süreli alıştırmalarda ileri+geri sayaç birlikte (dokunulan büyür, tercih cihazda), bitince "Sonraki alıştırma"/"Dersi tamamla" (users.completedLessons). Ders sayfasında "Dersi tamamla". İlerleme sekmesi (seri, ortalama, 7 gün, puan grafiği, beceriler, zorlanılan kelimeler). Motivasyon bildirimleri: flutter_local_notifications, yerel, isteğe bağlı (izin yalnız "Aç"a basınca), günde 1–3, 14 gün ileri planlanır ve her açılışta yenilenir, kesin alarm izni yok. iOS'ta ön planda gösterim için AppDelegate'e UNUserNotificationCenter delegesi henüz eklenmedi.
 
 - 2026-12-13: Kota tasarrufu (claude/project-thread-jqlnju): Diksiyon Analizi 3 kayıt + rapor tek AI çağrısı (placement_analysis.md; önce 4 çağrı); kayıtlar cihazda ölçülür (lib/core/audio/speech_metrics.dart: süre, durak, hız; baş/son sessizlik kırpılır, uzun duraklar 1,2 sn'ye kısalır; sessiz kayıt AI'ya gitmez). Gemini TTS ücretsiz katmanı PROJE başına günde 10 istek (tüm kullanıcılar) → sabit metinlerin sesi tool/generate_speech.py ile assets/audio/tts/'e gömülür; uygulama önce paketi dener.
 
 ## Bekleyen işler
-- Sıradaki: #8 İlerleme, #11 App Check. Kamera önizlemesi Stüdyo'da henüz yok.
+- Sıradaki: #11 App Check. Kamera önizlemesi Stüdyo'da henüz yok.

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app/router.dart';
 import 'app/theme.dart';
+import 'core/notifications/motivation_notifications.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -22,6 +23,8 @@ class DiksiyonKocuApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
+    // Loads reminder settings and tops up the schedule on every start.
+    ref.listen(notificationSettingsProvider, (_, _) {});
 
     return MaterialApp.router(
       title: 'Diksiyon Koçu',
