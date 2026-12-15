@@ -166,7 +166,8 @@ abstract final class LevelCalculator {
         overallSum += result.overall.clamp(0, 100);
         final map = result.scores.toJson();
         for (final k in scoreKeys) {
-          keySums[k] = keySums[k]! + (map[k] ?? skippedItemScore);
+          // A criterion the phone could not judge counts as the overall.
+          keySums[k] = keySums[k]! + (map[k] ?? result.overall.clamp(0, 100));
         }
       }
     }

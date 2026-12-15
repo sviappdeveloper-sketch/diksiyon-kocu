@@ -334,10 +334,10 @@ void main() {
       expect(player.lastPlayedPath, '/tmp/recordings/rec_test.wav');
       expect(find.text('Durdur'), findsOneWidget);
 
-      // Evaluate shows loading state ("Koçun dinliyor…") then navigates to feedback.
+      // Evaluate shows loading state ("Kaydın ölçülüyor…") then navigates to feedback.
       await tester.tap(find.text('Değerlendir'));
       await tester.pump();
-      expect(find.text('Koçun dinliyor…'), findsOneWidget);
+      expect(find.text('Kaydın ölçülüyor…'), findsOneWidget);
 
       evalCompleter.complete(_sampleResult);
       await tester.pumpAndSettle();

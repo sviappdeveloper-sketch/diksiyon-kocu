@@ -7,7 +7,12 @@ class EvaluationScores {
     required this.hiz,
     required this.netlik,
     required this.akicilik,
+    this.unmeasured = const {},
   });
+
+  /// Criteria the phone cannot judge on its own (telaffuz, vurgu need a
+  /// listener). They are hidden and left out of averages.
+  final Set<String> unmeasured;
 
   final int telaffuz;
   final int vurgu;
@@ -45,9 +50,14 @@ class EvaluationScores {
         'hiz': hiz,
         'netlik': netlik,
         'akicilik': akicilik,
-      };
+      }..removeWhere((key, _) => unmeasured.contains(key));
 
   List<({String key, String label, int value})> get labeledEntries => [
+        for (final e in _allEntries)
+          if (!unmeasured.contains(e.key)) e,
+      ];
+
+  List<({String key, String label, int value})> get _allEntries => [
         (key: 'telaffuz', label: 'Telaffuz', value: telaffuz),
         (key: 'vurgu', label: 'Vurgu', value: vurgu),
         (key: 'tonlama', label: 'Tonlama', value: tonlama),
@@ -119,7 +129,11 @@ class EvaluationResult {
     required this.strengths,
     required this.nextSteps,
     required this.summary,
+    this.onDevice = false,
   });
+
+  /// Scored by the phone itself (no AI request).
+  final bool onDevice;
 
   final String transcript;
   final int overall;
@@ -203,6 +217,7 @@ class EvaluationResult {
   }
 
   EvaluationResult copyWith({int? wpm}) => EvaluationResult(
+        onDevice: onDevice,
         transcript: transcript,
         overall: overall,
         scores: scores,
@@ -222,5 +237,6 @@ class EvaluationResult {
         'strengths': strengths,
         'nextSteps': nextSteps,
         'summary': summary,
+        if (onDevice) 'onDevice': true,
       };
 }
