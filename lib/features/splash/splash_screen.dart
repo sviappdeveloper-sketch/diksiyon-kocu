@@ -1,26 +1,31 @@
 import 'dart:math' as math;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../core/data/user_repository.dart';
+import '../auth/auth_service.dart';
 
 /// Animated SVI App intro shown on every cold start.
 ///
 /// Uses one finite timeline (no repeating animations), then moves on to the
 /// app; the router decides between the main menu and the signed-in flow.
 /// A tap skips the intro.
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key, this.next = '/bugun'});
 
   final String next;
 
-  static const Duration duration = Duration(milliseconds: 3200);
+  /// Logo tam görünür halde yaklaşık 3 saniye ekranda kalır.
+  static const Duration duration = Duration(milliseconds: 5000);
   static const String sviLogoAsset = 'assets/brand/svi_app_logo.png';
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
+class _SplashScreenState extends ConsumerState<SplashScreen>
     with SingleTickerProviderStateMixin {
   static const Color _navyTop = Color(0xFF13315C);
   static const Color _navy = Color(0xFF0B2545);
@@ -44,13 +49,27 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
-  late final _glow = _interval(0.0, 0.45);
-  late final _logoScale = _interval(0.08, 0.5, Curves.elasticOut);
-  late final _logoFade = _interval(0.08, 0.3);
-  late final _sweep = _interval(0.42, 0.72, Curves.easeInOut);
-  late final _word = _interval(0.45, 0.75, Curves.easeOutCubic);
-  late final _sub = _interval(0.62, 0.88, Curves.easeOutCubic);
-  late final _out = _interval(0.9, 1.0, Curves.easeIn);
+  // Giriş animasyonu ilk ~1,6 sn'de biter; logo ~3 sn sabit kalır,
+  // son 0,35 sn'de solar.
+  late final _glow = _interval(0.0, 0.3);
+  late final _logoScale = _interval(0.05, 0.33, Curves.elasticOut);
+  late final _logoFade = _interval(0.05, 0.2);
+  late final _sweep = _interval(0.28, 0.48, Curves.easeInOut);
+  late final _word = _interval(0.3, 0.5, Curves.easeOutCubic);
+  late final _sub = _interval(0.4, 0.6, Curves.easeOutCubic);
+  late final _out = _interval(0.93, 1.0, Curves.easeIn);
+
+  /// Animasyon bitti ama oturum/profil henüz yükleniyor: bekle ki üye
+  /// Bugün → Başlangıç → Bugün gibi ekranların hızla geçişini görmesin.
+  bool _waitingForSession = false;
+
+  bool get _sessionReady {
+    final auth = ref.read(authStateProvider);
+    if (auth.isLoading || !auth.hasValue) return false;
+    if (auth.value == null) return true;
+    final profile = ref.read(currentUserProfileProvider);
+    return !profile.isLoading && profile.hasValue;
+  }
 
   @override
   void initState() {
@@ -62,6 +81,19 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   void _leave() {
+    if (_left || !mounted) return;
+    if (!_sessionReady) {
+      // En fazla 6 sn daha bekle; ağ yoksa yönlendirici karar verir.
+      if (!_waitingForSession) {
+        setState(() => _waitingForSession = true);
+        Future<void>.delayed(const Duration(seconds: 6), _go);
+      }
+      return;
+    }
+    _go();
+  }
+
+  void _go() {
     if (_left || !mounted) return;
     _left = true;
     context.go(widget.next);
@@ -75,6 +107,13 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (_waitingForSession) {
+      ref.watch(authStateProvider);
+      ref.watch(currentUserProfileProvider);
+      if (_sessionReady) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _go());
+      }
+    }
     return Semantics(
       label: 'SVI App, Diksiyon Koçu açılıyor',
       button: true,
@@ -89,7 +128,7 @@ class _SplashScreenState extends State<SplashScreen>
             builder: (context, _) {
               final t = _c.value;
               return Opacity(
-                opacity: 1 - _out.value,
+                opacity: _waitingForSession ? 1 : 1 - _out.value,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [

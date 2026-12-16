@@ -62,9 +62,8 @@ class _LostPageScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               FilledButton(
-                onPressed: () => context.canPop()
-                    ? context.pop()
-                    : context.go('/bugun'),
+                onPressed: () =>
+                    context.canPop() ? context.pop() : context.go('/bugun'),
                 child: const Text('Geri dön'),
               ),
             ],
@@ -111,7 +110,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       }
 
       final profileState = ref.read(currentUserProfileProvider);
-      if (profileState.isLoading && !profileState.hasValue) {
+      // Oturum yeni açıldığında profil akışı yeniden yüklenirken eski (boş)
+      // değeri taşır; onu "profil yok" sanıp Başlangıç'a atmamak için bekle.
+      if (profileState.isLoading) {
         return null;
       }
       final profile = profileState.value;
