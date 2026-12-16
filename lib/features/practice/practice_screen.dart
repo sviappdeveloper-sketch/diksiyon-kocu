@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/ai/ai_service.dart';
+import '../../core/audio/local_scorer.dart';
 import '../../core/audio/player_service.dart';
 import '../../core/audio/recorder_service.dart';
 import '../../core/audio/tts_service.dart';
@@ -27,6 +28,16 @@ typedef SaveSessionFn = Future<void> Function({
   String? lessonId,
   required String type,
   required EvaluationResult result,
+});
+
+typedef LocalScoreFn = Future<EvaluationResult?> Function(
+  Uint8List wav,
+  Exercise exercise,
+);
+
+/// On-device scoring; overridable in tests.
+final localScoreProvider = Provider<LocalScoreFn>((ref) {
+  return LocalScorer.scoreWav;
 });
 
 final readAudioBytesProvider = Provider<ReadAudioBytesFn>((ref) {
@@ -377,16 +388,28 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
 
     try {
       final bytes = await ref.read(readAudioBytesProvider)(path);
-      final userLevel = ref.read(currentUserProfileProvider).value?.level ?? 1;
-      final result = await ref
-          .read(aiServiceProvider)
-          .evaluate(
-            uid: user.uid,
-            audioBytes: bytes,
-            exercise: widget.exercise,
-            userLevel: userLevel,
-            audioDurationSeconds: _elapsedSeconds,
-          );
+      // Scored on the phone: about a second, no AI request. The AI coach is
+      // an optional extra on the feedback screen.
+      final local = await ref.read(localScoreProvider)(bytes, widget.exercise);
+      final EvaluationResult result;
+      if (local != null) {
+        if (local.overall == 0 && local.wpm == 0) {
+          throw const AiException(SilentRecordingMessage.text);
+        }
+        result = local;
+      } else {
+        final userLevel =
+            ref.read(currentUserProfileProvider).value?.level ?? 1;
+        result = await ref
+            .read(aiServiceProvider)
+            .evaluate(
+              uid: user.uid,
+              audioBytes: bytes,
+              exercise: widget.exercise,
+              userLevel: userLevel,
+              audioDurationSeconds: _elapsedSeconds,
+            );
+      }
 
       if (widget.onEvaluationComplete != null) {
         if (!mounted) return;
@@ -676,14 +699,14 @@ class _EvaluatingView extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             Text(
-              'Koçun dinliyor…',
+              'Kaydın ölçülüyor…',
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
             ),
             const SizedBox(height: 8),
             Text(
-              'Telaffuz, vurgu, tonlama ve hızın değerlendiriliyor.',
+              'Hızın, durakların, tonlaman ve netliğin telefonda hesaplanıyor.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colorScheme.onSurfaceVariant,

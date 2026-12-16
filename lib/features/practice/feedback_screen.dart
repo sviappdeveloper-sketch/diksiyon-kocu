@@ -3,10 +3,14 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/ai/ai_service.dart';
 import '../../core/audio/player_service.dart';
 import '../../core/audio/tts_service.dart';
 import '../../core/data/models/curriculum.dart';
 import '../../core/data/models/evaluation_result.dart';
+import '../../core/data/user_repository.dart';
+import '../auth/auth_service.dart';
+import 'practice_screen.dart' show readAudioBytesProvider;
 
 class FeedbackScreenArgs {
   const FeedbackScreenArgs({
@@ -36,6 +40,44 @@ class FeedbackScreen extends ConsumerStatefulWidget {
 class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
   StreamSubscription<bool>? _playingSub;
   bool _isPlaying = false;
+  late EvaluationResult _result = widget.args.result;
+  bool _askingCoach = false;
+
+  /// Optional AI listening for telaffuz and vurgu (uses the daily quota).
+  Future<void> _askCoach() async {
+    if (_askingCoach) return;
+    final user = ref.read(authStateProvider).value;
+    if (user == null) return;
+    setState(() => _askingCoach = true);
+    try {
+      final bytes = await ref.read(readAudioBytesProvider)(
+        widget.args.audioPath,
+      );
+      final ai = await ref
+          .read(aiServiceProvider)
+          .evaluate(
+            uid: user.uid,
+            audioBytes: bytes,
+            exercise: widget.args.exercise,
+            userLevel: ref.read(currentUserProfileProvider).value?.level ?? 1,
+          );
+      if (!mounted) return;
+      setState(() => _result = ai);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e is AiException
+                ? e.message
+                : 'Koç şu an dinleyemedi. Lütfen biraz sonra tekrar dene.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _askingCoach = false);
+    }
+  }
 
   @override
   void initState() {
@@ -167,7 +209,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final result = widget.args.result;
+    final result = _result;
     final exercise = widget.args.exercise;
 
     return Scaffold(
@@ -205,11 +247,14 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            _TranscriptCard(
-              transcript: result.transcript,
-              issues: result.issues,
-              onIssueTap: _showIssueSheet,
-            ),
+            if (result.onDevice)
+              _CoachCard(busy: _askingCoach, onAsk: _askCoach)
+            else
+              _TranscriptCard(
+                transcript: result.transcript,
+                issues: result.issues,
+                onIssueTap: _showIssueSheet,
+              ),
             if (result.strengths.isNotEmpty) ...[
               const SizedBox(height: 16),
               _BulletListCard(
@@ -253,6 +298,63 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                   ),
                 ),
               ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CoachCard extends StatelessWidget {
+  const _CoachCard({required this.busy, required this.onAsk});
+
+  final bool busy;
+  final VoidCallback onAsk;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.phone_android, color: theme.colorScheme.primary),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'Telefonda ölçüldü',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Hız, durak, tonlama, netlik ve akıcılık kaydının sesinden '
+              'hesaplandı. Yanlış söylenen kelimeleri (telaffuz ve vurgu) '
+              'bulmak için kaydını koça dinletebilirsin.',
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 12),
+            FilledButton.tonalIcon(
+              onPressed: busy ? null : onAsk,
+              icon: busy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.auto_awesome),
+              label: Text(
+                busy ? 'Koç dinliyor…' : 'Koçtan telaffuz ve vurgu yorumu al',
+              ),
             ),
           ],
         ),

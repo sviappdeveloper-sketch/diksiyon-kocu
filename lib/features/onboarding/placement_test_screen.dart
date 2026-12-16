@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/ai/ai_service.dart';
+import '../../core/audio/local_scorer.dart';
+import '../../core/data/models/evaluation_result.dart';
 import '../../core/data/curriculum_repository.dart';
 import '../../core/data/level_calculator.dart';
 import '../../core/data/models/curriculum.dart';
@@ -66,37 +68,34 @@ class _PlacementTestScreenState extends ConsumerState<PlacementTestScreen> {
 
     final anyRecorded = _recordings.any((r) => r.path != null);
     if (anyRecorded && _analysis == null) {
-      try {
-        final readBytes = ref.read(readAudioBytesProvider);
-        _analysis = await ref
-            .read(diagnosisServiceProvider)
-            .analyzePlacement(
-              uid: user.uid,
-              recordings: [
-                for (final r in _recordings)
-                  PlacementRecording(
-                    exercise: r.exercise,
-                    audio: r.path == null ? null : await readBytes(r.path!),
-                  ),
-              ],
-              level: ref.read(currentUserProfileProvider).value?.level ?? 1,
-              modules: curriculum.modules,
-            );
-      } catch (error, stackTrace) {
-        developer.log(
-          'Placement analysis failed',
-          name: 'PlacementTestScreen',
-          error: error,
-          stackTrace: stackTrace,
+      // Scored on the phone: no AI request, done in a few seconds.
+      final readBytes = ref.read(readAudioBytesProvider);
+      final score = ref.read(localScoreProvider);
+      final results = <String, EvaluationResult>{};
+      for (final r in _recordings) {
+        if (r.path == null) continue;
+        try {
+          final result = await score(await readBytes(r.path!), r.exercise);
+          if (result != null && result.overall > 0) {
+            results[r.exercise.id] = result;
+          }
+        } catch (error, stackTrace) {
+          developer.log(
+            'Local scoring failed for ${r.exercise.id}',
+            name: 'PlacementTestScreen',
+            error: error,
+            stackTrace: stackTrace,
+          );
+        }
+      }
+      if (results.isNotEmpty) {
+        _analysis = PlacementAnalysis(
+          results: results,
+          report: LocalScorer.report(
+            results,
+            knownModules: curriculum.modules.map((m) => m.id).toSet(),
+          ),
         );
-        if (!mounted) return;
-        setState(() {
-          _finalError = error is AiException
-              ? error.message
-              : 'Kayıtların değerlendirilemedi. İnternet bağlantını kontrol '
-                    'edip tekrar dene.';
-        });
-        return;
       }
     }
 
@@ -181,10 +180,10 @@ class _PlacementTestScreenState extends ConsumerState<PlacementTestScreen> {
                         children: [
                           CircularProgressIndicator(),
                           SizedBox(height: 16),
-                          Text('Koçun kayıtlarını dinliyor…'),
+                          Text('Kayıtların ölçülüyor…'),
                           SizedBox(height: 4),
                           Text(
-                            'Üç kaydın tek seferde puanlanıp raporun '
+                            'Üç kaydın telefonda puanlanıp raporun '
                             'hazırlanıyor.',
                             textAlign: TextAlign.center,
                           ),
@@ -284,10 +283,9 @@ class _IntroView extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Üç farklı metni sesli okuyacaksın. Kayıtlar telefonunda alınır; '
-              'üçü bitince yapay zekâ hepsini birlikte dinleyip telaffuz, '
-              'vurgu, tonlama, durak, hız, netlik ve akıcılığını puanlar ve '
-              'kusurlarını gösteren raporunu hazırlar.',
+              'Üç farklı metni sesli okuyacaksın. Kayıtlar telefonunda alınır ve '
+              'puanlanır: hız, durak, tonlama, netlik ve akıcılığın ölçülüp '
+              'eksiklerini gösteren raporun hemen hazırlanır.',
               style: theme.textTheme.bodyLarge,
             ),
             const SizedBox(height: 20),
@@ -356,7 +354,7 @@ class _PreviousStepBanner extends StatelessWidget {
       ),
       child: Text(
         recorded
-            ? 'Önceki kayıt alındı. Hepsini sonunda birlikte dinleyeceğim.'
+            ? 'Önceki kayıt alındı. Hepsi sonunda birlikte puanlanacak.'
             : 'Önceki metni atladın.',
         style: theme.textTheme.bodyMedium?.copyWith(
           color: theme.colorScheme.onSecondaryContainer,
